@@ -19,7 +19,8 @@ more than adding features. A feature that drops frames is not finished.
 ## 2. The concept: one living canvas
 
 The whole site sits on **one continuous WebGL particle scene** that every feature talks to.
-Content floats on top of it in clean, frosted-glass panels set in iOS-style typography.
+Pages open inside device interfaces on top of it (R2, below); the site's own chrome (nav,
+island, overlays) is frosted glass set in SF Pro.
 
 - **Pages** reshape the particles. The old homepage chapters are separate pages now (phase R),
   each with its own URL and particle shape.
@@ -29,17 +30,14 @@ Content floats on top of it in clean, frosted-glass panels set in iOS-style typo
 - **Terminal commands** change the scene live (`particles --explode`, `theme light`).
 - **Chatbot** makes the canvas pulse while it is answering.
 
-Non-goals: no OS/desktop metaphor, no whiteboard or kanban board, no iOS-looking UI.
-**Only the typography is iOS-style**; the layout and visual language are original.
-
 ### Features and where they live
 
 | Feature | Where it lives | How a visitor reaches it |
 | --- | --- | --- |
 | Smooth experience | Everywhere | Lenis + GSAP, one shared clock |
 | AR hand control | Global toggle in the nav; also drives the Slice game | AR button, or `ar on` |
-| Music | The nav's music island (2.4, 5.2); drives the canvas | The island, the sound button, `M`, `play`, or the headphones on the desk |
-| iOS-style fonts | All text | Self-hosted SF Pro Text, Display and Mono |
+| Music | The nav's music island (2.4, 5.2); drives the canvas | The island, the sound button, `M`, `play`, or the speaker on the desk (Smokify, `/music`) |
+| Fonts | All text | SF Pro Text, Display and Mono for the site, tictacOS and cherryOS; each other device has its own (R2, §7) |
 | Chatbot | Floating "Ask" bubble, bottom-right (Phase 7; hidden until then) | Click it, press `/`, or `ask …` |
 | Working terminal | Drop-down drawer; full page on mobile | Backtick key (`) or the nav icon |
 | Games (2) | `/arcade`: Slice (played by hand) and Stack (3D tower) | The controller on the desk, the Arcade page, or `play slice` / `play stack` |
@@ -51,6 +49,7 @@ Non-goals: no OS/desktop metaphor, no whiteboard or kanban board, no iOS-looking
   order (01 Home … 06 Contact) come from `content/chapters.ts`.
 - `/work/[slug]` — case studies (MDX)
 - `/arcade`, `/arcade/slice`, `/arcade/stack`
+- `/music` — Smokify (R2): the player, queue and credits for the tracks
 - `/terminal` — full-page terminal for mobile
 - `/credits` — asset credits generated from the license fields in `content/`
 - `/api/chat`, `/api/scores`, `/api/contact` — server routes
@@ -126,13 +125,14 @@ Any package not in this table needs approval, including ones a build-plan chunk 
 app/
   layout.tsx            # mounts Canvas, Gate, Nav, PersistentLayer, Cursor ONCE
   template.tsx          # page-transition enter
-  page.tsx              # Home: the particle room (R.3)
+  page.tsx              # Home: the desk (R2; was the particle room, R.3)
   about/page.tsx        # one page each (R.1); placeholders until Phase 4
   work/page.tsx
   work/[slug]/page.tsx  # case studies
   skills/page.tsx
   contact/page.tsx
   arcade/               # layout.tsx, page.tsx, slice/, stack/
+  music/page.tsx        # Smokify (R2)
   terminal/page.tsx
   credits/page.tsx
   dev/page.tsx
@@ -150,7 +150,9 @@ components/
   overlay/              # Sheet, Modal, Drawer, Toast
   media/                # Img, LoopVideo, Avatar
   providers/            # SmoothScroll and other app-wide client wiring (render nothing or wrap)
-  home/                 # the particle room's DOM: overlay, hover card, links, phone sheet, cards (R.4–R.5)
+  home/                 # the desk's DOM: overlay, hover card, links, phone sheet, cards (R.4–R.5, reworked in R2)
+  devices/              # R2: DeviceShell.tsx, plus one folder per interface: tictacos/, cherryos/, tony/,
+                        # joystation/, smokify/ (each owns its fonts, tokens and components)
   chapters/             # PagePlaceholder (ChapterSection was removed in R.1)
   about/  work/  skills/  # About.tsx (4.3), Work.tsx (4.4), Skills.tsx (4.6): one client component per content page
                         # (Contact.tsx lives in contact/ with ContactSheet, 4.7)
@@ -176,7 +178,7 @@ content/                # profile, socials, projects, skills, music, chapters, c
 supabase/migrations/    # 001_contact.sql, 002_chat.sql, 003_scores.sql
 scripts/                # analyze, check-content, chat-eval, copy-mediapipe-wasm (8.2, postinstall), compress-media
 types/                  # ambient declarations (glsl.d.ts: `*.glsl` imports as strings)
-docs/                   # motion-audit.md, deploy.md
+docs/                   # motion-audit.md, deploy.md, frames/r2/ (R2 key frames, named by chunk)
 public/                 # fonts/, models/, audio/, sfx/, mediapipe/
 ```
 
@@ -240,6 +242,10 @@ Put new code in the folder that owns it. Don't create new top-level folders with
 - Fonts: **SF Pro Text, SF Pro Display, SF Mono**, self-hosted as WOFF2 in `public/fonts/`
   and loaded with `next/font/local` as `--font-sf-text`, `--font-sf-display`, `--font-sf-mono`.
   Load only the weights in use (400, 500, 600, 700).
+- **Device fonts (R2):** Barlow + Barlow Condensed (Tony), Inter (JoyStation), Figtree (Smokify),
+  self-hosted through `next/font` as `--font-barlow`, `--font-barlow-condensed`, `--font-inter`,
+  `--font-figtree`. Declare each in its device's own folder so it loads only with that device,
+  never on first load, and use it only inside that device's interface. Same weights rule.
 - Never hardcode a font family outside these variables.
 - Use Display for 20 pt and above and Text below it, as iOS does.
 - Stacks: body `var(--font-sf-text), -apple-system, system-ui, sans-serif`;
@@ -248,15 +254,17 @@ Put new code in the folder that owns it. Don't create new top-level folders with
   Headline 17 semibold, Body 17, Callout 16, Subhead 15, Footnote 13, Caption1 12, Caption2 11.
 - Tracking: about −0.02em on large sizes, slightly positive on 11–13 px. Use
   `-webkit-font-smoothing: antialiased`.
-- Use only scale tokens. No one-off font sizes.
+- Use only scale tokens. No one-off font sizes. Device interfaces copy their brand's type scale
+  (R2) as their own tokens, defined once in the device's folder.
 
 ---
 
 ## 8. Design and motion rules
 
 - **Dark theme first**, with a light theme. All colours, radii and spacing come from CSS variables
-  wired into Tailwind. No raw hex values in components.
-- Panels are frosted glass (`backdrop-filter: blur`) over the canvas, and text on them must stay readable.
+  wired into Tailwind. No raw hex values in components. Exception: device interfaces (R2) keep
+  their own colour tokens, defined once in the device's folder and scoped to it.
+- Site chrome panels are frosted glass (`backdrop-filter: blur`) over the canvas, and text on them must stay readable.
 - Spacing on an 8 px grid.
 - Motion should feel physical: use spring or ease-out curves, never linear for UI. Most UI
   transitions run 200–400 ms; scroll morphs follow the scroll.
@@ -268,9 +276,11 @@ Put new code in the folder that owns it. Don't create new top-level folders with
 
 - **Quality bar:** the reference portfolio (chandreshhere.com): dense, personal, card-based
   modules with real personality. Match its polish; never copy its layout, copy or content.
-- **Layout:** every page (the former homepage chapters) is a 12-column bento grid of cards floating over the
-  canvas (6 columns on tablets, 1 on phones), with a 16 px gap. Every card says what it is
-  at a glance.
+- **Layout (R2):** pages render inside `<DeviceShell>` and take their layout from their device's
+  interface (R2 brand rule). The bento grid (12 columns, 6 on tablets, 1 on phones, 16 px gap)
+  and the card kit below stay for content inside an interface where they fit (tictacOS windows,
+  cherryOS screens) and for pages outside a device (credits, 404, /dev). Every card says what it
+  is at a glance.
 - **Surfaces:** three levels only: canvas → glass card (blur 24 px, 1 px hairline border,
   faint top inner highlight) → solid overlay. Radius: 24 px cards, 12 px controls, round chips.
 - **Card kit** (build pages from these; don't invent one-off cards): ProfileCard, StatCard,
@@ -289,6 +299,7 @@ Put new code in the folder that owns it. Don't create new top-level folders with
 - **Copy:** short, first person, a little funny. Labels say what happens. Every string lives
   in `content/copy.ts` or another `content/` file, never hardcoded in a component.
 - **UI chunks:** match the attached design PNG (exported from the Key Frames canvas or Figma). If none is attached, ask for it before building.
+  R2 frames live in `docs/frames/r2/`, named by chunk.
 
 ### Palette (B — Signal Teal)
 
@@ -319,6 +330,10 @@ Near-black neutral, teal accent, amber for highlights. CSS variables use these n
 | `island/accent` | `#2EC0A0` | same (light `accent/primary` is too dark on near-black) |
 | `island/danger` (6.1, the terminal's errors) | `#FF7A6B` | same (light `status/danger` is 2.6:1 on near-black) |
 
+- **Theme v2 (R2):** dark stays OLED black (`#000`); light becomes **Daylight**, `bg/base`
+  `#F5F4F0`. The table above is the current code; replace it with the full v2 values (keeping
+  every text pair at AA) in the chunk that lands them in `globals.css`. The island stays `#000`.
+  tictacOS and cherryOS follow the theme; Tony, JoyStation and Smokify are always dark.
 - **Dark is OLED black (after 8.5, Nasheet's request):** true black page, canvas and island,
   near-black surfaces; the 1 px borders are what define the cards. Light is unchanged.
 - Glass cards in dark mode: `rgba(18, 23, 22, 0.55)` + `backdrop-filter: blur(24px)` + 1 px
@@ -347,6 +362,9 @@ Near-black neutral, teal accent, amber for highlights. CSS variables use these n
   `uPool`, `uSteam` (R.3), `uHot[9]`, `uAnyHot`, `uFocus`, `uBurst` (R.4), `uLeaf`, `uLeafAxis`,
   `uPlant` (R.5), `uType`, `uBulb` (R.6), `uExplode` (6.5), plus `uPixelRatio` and
   `uSize`. Attributes since: `aRoom` (R.3).
+- **Desk model (R2):** Home's shape comes from `public/models/desk.glb` (nodes in R2), replacing
+  `room.glb`. The room attributes below describe the room.glb build; rework them for the desk's
+  nodes (the object count changes, so `uHot` and the `aRoom.x` ids change with it).
 - **Room attributes (R.7 naming vs. what's built):** the design names `aObject` and `aWarm`. As
   built (approved in R.3): `aObject` is `aRoom.x` (object 0–8, −1 elsewhere, plus kind, tint and
   extra in `aRoom.yzw`), and the warm light is computed in the shader from each point's distance to
@@ -474,6 +492,8 @@ EMAIL_API_KEY=                 # optional, server only (contact form)
 CHAT_SALT=                     # server only; salt for hashing IPs in rate limits
 NEXT_PUBLIC_SITE_URL=          # optional (4.8): the final https URL; else Vercel's production URL
 NEXT_PUBLIC_SHOW_DEV=          # set to 1 to show /dev in production builds
+GITHUB_TOKEN=                  # server only (R2): GitHub data for the device interfaces
+INSTAGRAM_TOKEN=               # optional, server only (R2): only if Instagram is used
 ```
 
 ---
@@ -568,6 +588,11 @@ canvas, music, terminal, AR and Slice are the identity of the site; never cut th
 ---
 
 ## 15. Progress
+
+**R2 (the desk) is defined (2026-12-03, see "R2 — the desk"):** Home moves from `room.glb` to
+`desk.glb` and pages move into device interfaces. Its chunks aren't numbered yet. Where the R.3–R.6
+notes below (room objects, frame / pencils / mug / headphones / envelope, `uHot[9]`) disagree with
+R2, R2 wins; they describe what's built today, not the target.
 
 Current phase: **9 — Games** (9.1, the game shell, is next). Phase 8 (AR, 8.1–8.5) is complete.
 Phase 6 (Terminal, 6.1–6.6) is complete. Build order changed after 6.6: Phase 7 (Chatbot) now comes after Phase 9 and before Phase 10 (§14); until then the
