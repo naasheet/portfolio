@@ -1,6 +1,5 @@
 "use client";
 
-import { Music } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
 import { TransitionLink } from "@/components/nav/TransitionLink";
@@ -8,6 +7,7 @@ import { focusRing } from "@/components/ui/controlStyles";
 import { copy } from "@/content/copy";
 import type { RoomObjectId } from "@/content/room";
 import { canvasEnabled } from "@/lib/quality";
+import { AppIcon } from "./AppIcon";
 import { openRoomObject } from "./roomActions";
 import { roomInfo } from "./roomInfo";
 
@@ -18,8 +18,8 @@ const subscribe = () => () => {};
 const card = `glass flex h-full flex-col justify-between gap-4 rounded-card p-4 text-left transition-[border-color] duration-150 ease-out hover:border-text-tertiary md:p-6 ${focusRing}`;
 
 /**
- * Home without the canvas (R.5): no WebGL, or Save-Data on. The room's objects as glass link
- * cards (pages through TransitionLink, the headphones as a button). While it shows,
+ * Home without the canvas (R.5, R2.1): no WebGL, or Save-Data on. The six devices as glass cards
+ * with their app icon, name and line (pages through TransitionLink, the rest as buttons). While it shows,
  * html[data-room="cards"] hides what only makes sense over the room (hint row, phone chips).
  * Renders nothing when the canvas runs, and on the server.
  */
@@ -49,15 +49,10 @@ export function RoomCards() {
           if (!info) return null;
           const body = (
             <>
-              <span className="flex items-center justify-between text-caption-1 font-mono text-text-tertiary">
-                {info.number}
-                {id === "speaker" ? <Music aria-hidden className="size-4" /> : null}
-              </span>
+              <AppIcon icon={info.icon} size="md" />
               <span className="flex flex-col gap-1">
                 <span className="text-headline text-text-primary">{info.name}</span>
-                <span className="text-footnote text-text-secondary">
-                  {id === "speaker" ? copy.home.room.musicCard : info.line}
-                </span>
+                <span className="text-footnote text-text-secondary">{info.line}</span>
               </span>
             </>
           );

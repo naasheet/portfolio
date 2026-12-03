@@ -4,11 +4,14 @@ import { ArrowRight } from "lucide-react";
 import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/Button";
 import { copy } from "@/content/copy";
+import { AppIcon } from "./AppIcon";
+import { AppRow } from "./AppRow";
 import type { RoomInfo } from "./roomInfo";
 
 /**
- * The phone's selection sheet (R.5, "Home — phone 390", first tap): slides up from the bottom
- * with the object's number, name and line, an Open button and "Or tap the envelope again".
+ * The phone's selection sheet (R.5; R2.1 Home v3 board, "First tap"): slides up from the bottom
+ * with the app's icon, name and line, the apps inside (laptop, phone), an Open button and "Or tap
+ * it again".
  * Not modal (no scrim, no focus trap): tapping the object again, the button, or empty space
  * decides. Above the Ask pill (z-overlay), padded clear of the home indicator. The slide is a
  * transform; the last object stays rendered while it slides away.
@@ -35,18 +38,19 @@ export function PhoneSheet({
       <div aria-hidden className="mx-auto -mt-3 mb-4 h-1 w-10 rounded-chip bg-border-default" />
       {info ? (
         <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1">
-            <p className="flex items-baseline gap-2">
-              <span className="text-caption-1 font-mono text-accent-primary">{info.number}</span>
-              <span className="text-title-3 font-semibold text-text-primary">{info.name}</span>
-            </p>
-            <p className="text-subhead text-text-secondary">{info.line}</p>
+          <div className="flex items-center gap-4">
+            <AppIcon icon={info.icon} size="lg" />
+            <div className="flex min-w-0 flex-col gap-1">
+              <p className="text-title-3 font-semibold text-text-primary">{info.name}</p>
+              <p className="text-subhead text-text-secondary">{info.line}</p>
+            </div>
           </div>
+          {info.apps.length ? <AppRow apps={info.apps} size="md" /> : null}
           <Button size="lg" className="w-full" onClick={onOpen}>
-            {t.openPage(info.name)}
+            {info.cta}
             <ArrowRight aria-hidden className="size-4" />
           </Button>
-          <p className="text-center text-footnote text-text-tertiary">{t.tapAgain(info.noun)}</p>
+          <p className="text-center text-footnote text-text-tertiary">{t.tapAgain}</p>
         </div>
       ) : null}
     </section>,

@@ -60,6 +60,21 @@
   --color-island-accent: #2ec0a0;
   /* The terminal's errors (6.1): the dark danger red, kept in both themes (light's fails on near-black). */
   --color-island-danger: #ff7a6b;
+  /*
+   * App icon tiles (R2.1): the device interfaces' own colours (CLAUDE.md R2 allows them inside
+   * device interfaces; the icons are theirs). The same in both themes, like a real home screen.
+   * `app-ink` is the dark glyph on light tiles, `app-paper` the light glyph / tile.
+   */
+  --color-app-paper: #f4f4f2;
+  --color-app-ink: #141414;
+  --color-app-graphite: #2c2c2e;
+  --color-app-blue: #2f80ed;
+  --color-app-indigo: #3b4ce0;
+  --color-app-green: #34c759;
+  --color-app-smoke: #2ec27e;
+  --color-app-teal: #23a58c;
+  --color-app-amber: #f2a93b;
+  --color-app-red: #e5484d;
   --color-transparent: transparent;
   --color-current: currentColor;
 

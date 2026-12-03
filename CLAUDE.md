@@ -598,8 +598,9 @@ canvas, music, terminal, AR and Slice are the identity of the site; never cut th
 **R2 (the desk) is defined (2026-12-03, see "R2 — the desk"):** Home moves from `room.glb` to
 `desk.glb` and pages move into device interfaces. Its chunks aren't numbered yet. Where the R.3–R.6
 notes below (room objects, frame / pencils / mug / headphones / envelope, `uHot[9]`) disagree with
-R2, R2 wins. **R2.1 part 1 is built** (the desk shape, intro position, clicks); part 2 (hover card
-v2, tags, phone sheet and chips, fallback cards) is next. Per-chunk notes: `docs/r2-progress.md`.
+R2, R2 wins. **R2.1 is done** (the desk, hover card v2 with app icons, phone sheet and chips). Next
+in R2: R2.2 (the device shell). Per-chunk notes: `docs/r2-progress.md`. First-load JS on `/`:
+214.7 KB after R2.1.
 
 Current phase: **9 — Games** (9.1, the game shell, is next). Phase 8 (AR, 8.1–8.5) is complete.
 Phase 6 (Terminal, 6.1–6.6) is complete. Build order changed after 6.6: Phase 7 (Chatbot) now comes after Phase 9 and before Phase 10 (§14); until then the

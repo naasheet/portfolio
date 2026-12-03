@@ -9,9 +9,9 @@ import { useStore } from "@/lib/store";
 import { roomInfo } from "./roomInfo";
 
 /**
- * The particle room for the keyboard and screen readers (R.4, R.5): a visually hidden list of
- * the same objects, in the room's left-to-right order (not the plant). Pages are links; the
- * headphones, mug and lamp are buttons. These are the Tab stops: focusing one lights its object
+ * The desk for the keyboard and screen readers (R.4, R.5, R2.1): a visually hidden list of the
+ * same objects, left to right ("tictacOS: Work, Skills and a Terminal. Opens the laptop."; not
+ * the ivy, the mouse or the posters). Pages are links; the in-place actions are buttons. These are the Tab stops: focusing one lights its object
  * exactly like a hover (store room.hot), Enter opens it, Esc clears. The canvas stays
  * aria-hidden.
  */
@@ -42,7 +42,7 @@ export function RoomLinks() {
         {roomTabOrder.map((id) => {
           const info = roomInfo(id);
           if (!info) return null;
-          const name = `${info.number} ${info.name}: ${info.line}`;
+          const name = `${info.name}: ${info.line}`;
           const handlers = {
             onFocus: focus(id),
             onBlur: blur(id),

@@ -416,11 +416,10 @@ Reply to this email to answer them.`,
       click: "Click",
       /** Phone sheet (R.5, Home — phone 390). */
       openPage: (name: string) => `Open ${name}`,
-      tapAgain: (noun: string) => `Or tap ${noun} again`,
+      tapAgain: "Or tap it again",
       sheetLabel: "Selected on the desk",
       /** No WebGL / Save-Data: the six as cards. */
       cardsLabel: "On the desk",
-      musicCard: "Starts the player in the island",
     },
     /** The Now card in the island (R.5; the mug). */
     now: {

@@ -60,16 +60,8 @@ decisions.
   build has the same ones (300–430 ms at ~0.75 s, ~160 ms at load). Probably three / WebGL
   start-up; a 10.4 follow-up.
 
-### Left (part 2)
-- **Hover card v2:** the app icon (cherry mark from `stuff/CherryOS-Icon/` for tictacOS and
-  cherryOS; drawn icons for Tony, JoyStation, Smokify), name, the board's one line, and the inner
-  apps for the laptop (Projects, Skills, Terminal, Orchard, Résumé) and the phone (Me, Messages,
-  Photos, Smokify, Indore); key hint and route. Today the card is the old page card ("03 Work …").
-- Tag placement by eye against the board (T Lights floats a little far right).
-- Phone sheet (icon, apps, "Open cherryOS →", "Or tap it again") and the chip row (cherryOS,
-  tictacOS, JoyStation …, each with its icon).
-- `RoomLinks` names, the island peek ("01 Home → tictacOS"), the fallback cards' look.
-- Copy for the hover lines in `content/` (from the board).
+### Left
+Nothing from part 1; see part 2 below.
 
 ### Decisions
 - Frames and icons stay in `stuff/` (CLAUDE.md updated).
@@ -84,3 +76,48 @@ decisions.
   nearly touch at 1440) and whether the 14° view feels right.
 - The phone layout on a real phone (the board's frame seems taller than 844).
 - 60 fps on the low-end laptop and a mid-range phone with the desk (60k points, unchanged).
+
+---
+
+## R2.1 Desk shape and home — part 2 of 2 (2026-12-03) · **R2.1 done**
+
+### Done
+- **Object data** (`content/room.ts`): per object its `icon` (`AppIconId`), the board's `line`,
+  `apps` (laptop: Projects, Skills, Terminal, Orchard, Résumé; phone: Me, Messages, Photos,
+  Smokify, Indore), `keys` (laptop 3 · 4, phone 2 · 6, camera H, controller 5, speaker M, lamp T,
+  keyboard `), `where` (the card footer: /work, /about, Hand mode, /arcade, In the island, No
+  page), the sheet's `cta`, and `roomChips`. `action` and `key` are gone. `roomInfo()` is the one
+  reader (card, sheet, chips, hidden links, fallback cards).
+- **Icons** (`components/home/AppIcon.tsx`, server-safe, sizes 28 / 32 / 40 / 48): tictacOS =
+  your cherry mark on a light tile, cherryOS = the cherry on a dark tile (the iOS dark icon), the
+  rest are lucide glyphs or drawn here (Smokify: three smoke curls; Tony: an aperture; JoyStation:
+  a gamepad; Orchard: a globe, not a compass). `components/media/icons/CherryMark.tsx` is your
+  SVG mark as an inline icon. Tile colours are tokens (`--color-app-*` in `globals.css`), the same
+  in both themes.
+- **Hover card v2** (`HoverCard.tsx` + `AppRow.tsx`): icon, name, line, ↗; the apps row for the
+  two computers; "Click, or [3] · [4]" and the footer text. The six devices, the can and the
+  keyboard have cards; the posters, mouse and ivy don't.
+- **Tags:** placed as on the board; "T Lights" now sits beside the arm (`tag.at`, fractions of the
+  box) instead of past the base.
+- **Phone:** the sheet (icon, name and line, apps row, "Open cherryOS →", "Or tap it again"),
+  the white pin with just the name, and the chip row (cherryOS, tictacOS, JoyStation, Smokify,
+  each with its icon; Smokify is a small client button, `RoomActionButton`).
+- **Island peek:** "01 Home → 03·04 tictacOS ↵" for any object with a card (was pages only).
+- **Hidden links:** "tictacOS: Work, Skills and a Terminal. Opens the laptop." and so on.
+- **No-WebGL cards:** the six devices with icon, name and line.
+
+### Checked
+- `typecheck`, `lint`, `test` (156) and `build` pass; no console errors.
+- Hover screenshots of all six devices at 1440 (dark), the laptop hover in light, phone 390 idle
+  (chips) and the first tap on the phone and on the laptop (sheet), the no-WebGL cards at 1440
+  and 390 (Chromium with WebGL off).
+- First-load JS on `/`: **214.7 KB** (+0.5: the chip row's icons and the Smokify button).
+
+### Decisions
+- The cherryOS icon is your dark iOS tile, not the board's red one (your asset wins).
+- Tony's line drops "Playback opens Photos." until Photos exists (R2.12). Smokify's footer says
+  "In the island" until /music exists (R2.5).
+- No chip for Tony on phones: Hand mode needs a laptop.
+
+### [manual] for Nasheet
+- The icons by eye (the dark cherryOS tile is low-contrast on the dark card), and the lines.

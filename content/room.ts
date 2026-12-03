@@ -32,8 +32,16 @@ export type RoomOpens =
   | { kind: "page"; page: PageId }
   | { kind: "music" | "theme" | "now" | "plant" | "hand" | "terminal" | "none" };
 
-/** The faint label at rest: its prefix ("03·04", "T", "H"; "" for none) and where it sits. */
-export type RoomTag = { prefix: string; place: "above" | "below" | "right" };
+/**
+ * The faint label at rest: its prefix ("03·04", "T", "H"; "" for none) and where it sits: centred
+ * over or under the object's box, or `right`: its left edge at `at` (fractions of the box, default
+ * the right edge, half way down).
+ */
+export type RoomTag = {
+  prefix: string;
+  place: "above" | "below" | "right";
+  at?: readonly [number, number];
+};
 
 /**
  * Where an object stands in the phone layout: its centre on the desk (x, z), a scale, and for
@@ -60,13 +68,21 @@ export type RoomObject = {
   tag: RoomTag | null;
   /** The thing itself, for "Or tap the phone again" on phones. */
   noun: string;
-  /** For objects that don't open a page: one line on the hover card and phone sheet. */
-  action: string | null;
+  /** Its icon on the hover card, phone sheet and chips (null: no card). */
+  icon: AppIconId | null;
+  /** The card's one line (Home v3 board). */
+  line: string | null;
+  /** The apps inside, shown on the card and sheet (the laptop and the phone). */
+  apps?: readonly App[];
+  /** The card's footer, right: where it goes ("/work", "Hand mode", "No page"). */
+  where: string | null;
+  /** The phone sheet's button; default "Open <label>". */
+  cta?: string;
   opens: RoomOpens;
   /** Other pages that belong to this device (the focus morph runs from it for them too). */
   alsoPages?: readonly PageId[];
-  /** Its keyboard shortcut, if any. */
-  key: string | null;
+  /** Its keyboard shortcuts on Home ("3", "4" for the laptop), if any. */
+  keys: readonly string[];
   /** Share of all the particles (0–1), its image face included. */
   share: number;
   /**
@@ -78,6 +94,28 @@ export type RoomObject = {
   /** Phone layout (under 768 px); null = not on the phone desk (its points become dust). */
   phone: PhonePlace | null;
 };
+
+/** App icons (components/home/AppIcon.tsx): the six interfaces, the in-place actions, and the apps inside. */
+export type AppIconId =
+  | "tictacos"
+  | "cherryos"
+  | "tony"
+  | "joystation"
+  | "smokify"
+  | "lights"
+  | "now"
+  | "terminal"
+  | "files"
+  | "skills"
+  | "orchard"
+  | "resume"
+  | "me"
+  | "messages"
+  | "photos"
+  | "indore";
+
+/** An app inside a device (shown, not opened, on Home: the interfaces arrive in R2.3 / R2.4). */
+export type App = { icon: AppIconId; name: string };
 
 /** The images drawn in canvas/shapes/deskTextures.ts. */
 export type DeskImage = "desktop" | "lockscreen" | "frantz" | "modalSoul" | "entergalactic";
@@ -97,10 +135,19 @@ export const roomObjects: readonly RoomObject[] = [
     label: "tictacOS",
     tag: { prefix: "03·04", place: "below" },
     noun: "the laptop",
-    action: null,
+    icon: "tictacos",
+    line: "Work, Skills and a Terminal. Opens the laptop.",
+    apps: [
+      { icon: "files", name: "Projects" },
+      { icon: "skills", name: "Skills" },
+      { icon: "terminal", name: "Terminal" },
+      { icon: "orchard", name: "Orchard" },
+      { icon: "resume", name: "Résumé" },
+    ],
+    where: "/work",
     opens: { kind: "page", page: "work" },
     alsoPages: ["skills"],
-    key: "3",
+    keys: ["3", "4"],
     share: 0.17,
     // The screen insert (normal 0, 0.14, 0.99): x −3.0…−0.1, y 1.019…2.802.
     face: {
@@ -119,11 +166,15 @@ export const roomObjects: readonly RoomObject[] = [
     id: "lamp",
     node: "lamp",
     label: "Lights",
-    tag: { prefix: "T", place: "right" },
+    // Beside the arm, low (Home v3 board), not past the base on the right.
+    tag: { prefix: "T", place: "right", at: [0.78, 0.62] },
     noun: "the lamp",
-    action: "Switches the lights: dark or light theme.",
+    icon: "lights",
+    line: "Switch the theme. The whole room changes.",
+    where: "No page",
+    cta: "Switch the lights",
     opens: { kind: "theme" },
-    key: "T",
+    keys: ["T"],
     share: 0.07,
     phone: { x: 2.05, z: -1.1, scale: 0.58 },
   },
@@ -133,9 +184,12 @@ export const roomObjects: readonly RoomObject[] = [
     label: "Smokify",
     tag: { prefix: "", place: "below" },
     noun: "the speaker",
-    action: "What I'm listening to. Plays in the island.",
+    icon: "smokify",
+    line: "What I'm listening to. Plays in the island.",
+    where: "In the island",
+    cta: "Play Smokify",
     opens: { kind: "music" },
-    key: null,
+    keys: ["M"],
     share: 0.06,
     phone: { x: -0.35, z: 1.25, scale: 0.72 },
   },
@@ -145,9 +199,12 @@ export const roomObjects: readonly RoomObject[] = [
     label: "Tony",
     tag: { prefix: "H", place: "below" },
     noun: "the camera",
-    action: "Viewfinder starts Hand mode.",
+    icon: "tony",
+    line: "Viewfinder starts Hand mode.",
+    where: "Hand mode",
+    cta: "Start Hand mode",
     opens: { kind: "hand" },
-    key: "H",
+    keys: ["H"],
     share: 0.05,
     phone: { x: 1.6, z: 1.3, scale: 0.85 },
   },
@@ -157,9 +214,11 @@ export const roomObjects: readonly RoomObject[] = [
     label: "JoyStation",
     tag: { prefix: "05", place: "below" },
     noun: "the controller",
-    action: null,
+    icon: "joystation",
+    line: "Arcade: Slice, Stack and the leaderboards.",
+    where: "/arcade",
     opens: { kind: "page", page: "arcade" },
-    key: "5",
+    keys: ["5"],
     share: 0.07,
     phone: { x: 1.75, z: 2.95, scale: 0.72 },
   },
@@ -169,10 +228,19 @@ export const roomObjects: readonly RoomObject[] = [
     label: "cherryOS",
     tag: { prefix: "02·06", place: "below" },
     noun: "the phone",
-    action: null,
+    icon: "cherryos",
+    line: "About me and Contact. Picks up the phone.",
+    apps: [
+      { icon: "me", name: "Me" },
+      { icon: "messages", name: "Messages" },
+      { icon: "photos", name: "Photos" },
+      { icon: "smokify", name: "Smokify" },
+      { icon: "indore", name: "Indore" },
+    ],
+    where: "/about",
     opens: { kind: "page", page: "about" },
     alsoPages: ["contact"],
-    key: "2",
+    keys: ["2", "6"],
     share: 0.06,
     // The front face (normal 0, 0.24, 0.97), inset a little from the body's edge.
     face: {
@@ -193,9 +261,11 @@ export const roomObjects: readonly RoomObject[] = [
     label: "Now",
     tag: { prefix: "·", place: "below" },
     noun: "the can",
-    action: "What I'm working on right now.",
+    icon: "now",
+    line: "What I'm working on right now.",
+    where: "In the island",
     opens: { kind: "now" },
-    key: null,
+    keys: [],
     share: 0.025,
     phone: { x: -2.35, z: 2.95, scale: 0.95 },
   },
@@ -205,9 +275,11 @@ export const roomObjects: readonly RoomObject[] = [
     label: "Terminal",
     tag: null,
     noun: "the keyboard",
-    action: "Opens the Terminal.",
+    icon: "terminal",
+    line: "Opens straight into the Terminal.",
+    where: "Terminal",
     opens: { kind: "terminal" },
-    key: "`",
+    keys: ["`"],
     share: 0.045,
     phone: null,
   },
@@ -217,9 +289,11 @@ export const roomObjects: readonly RoomObject[] = [
     label: null,
     tag: null,
     noun: "the mouse",
-    action: null,
+    icon: null,
+    line: null,
+    where: null,
     opens: { kind: "none" },
-    key: null,
+    keys: [],
     share: 0.01,
     phone: null,
   },
@@ -229,9 +303,11 @@ export const roomObjects: readonly RoomObject[] = [
     label: "Frantz",
     tag: { prefix: "", place: "below" },
     noun: "the poster",
-    action: null,
+    icon: null,
+    line: null,
+    where: null,
     opens: { kind: "none" },
-    key: null,
+    keys: [],
     share: 0.03,
     face: { image: "frantz", faceShare: 1, at: poster(1.67, 2.83, 3.95, 5.55) },
     phone: { x: -0.55, z: -2.6, scale: 0.85, y: 2.75 },
@@ -242,9 +318,11 @@ export const roomObjects: readonly RoomObject[] = [
     label: "Modal Soul",
     tag: { prefix: "", place: "below" },
     noun: "the poster",
-    action: null,
+    icon: null,
+    line: null,
+    where: null,
     opens: { kind: "none" },
-    key: null,
+    keys: [],
     share: 0.03,
     face: { image: "modalSoul", faceShare: 1, at: poster(3.08, 4.22, 4.09, 5.69) },
     phone: { x: 0.75, z: -2.6, scale: 0.85, y: 2.75 },
@@ -255,9 +333,11 @@ export const roomObjects: readonly RoomObject[] = [
     label: "Entergalactic",
     tag: { prefix: "", place: "below" },
     noun: "the poster",
-    action: null,
+    icon: null,
+    line: null,
+    where: null,
     opens: { kind: "none" },
-    key: null,
+    keys: [],
     share: 0.03,
     face: { image: "entergalactic", faceShare: 1, at: poster(4.47, 5.63, 3.95, 5.55) },
     phone: { x: 2.05, z: -2.6, scale: 0.85, y: 2.75 },
@@ -268,9 +348,11 @@ export const roomObjects: readonly RoomObject[] = [
     label: null,
     tag: null,
     noun: "the ivy",
-    action: null,
+    icon: null,
+    line: null,
+    where: null,
     opens: { kind: "plant" },
-    key: null,
+    keys: [],
     share: 0.1,
     phone: { x: -2.2, z: -2.6, scale: 0.5, y: 2.6 },
   },
@@ -318,6 +400,12 @@ export const roomTabOrder: readonly RoomObjectId[] = [
   "camera",
   "controller",
 ];
+
+/**
+ * The phone's chip row under the desk (R2.1, Home v3 board, "Idle"): straight into each interface.
+ * Not Tony: Hand mode needs a laptop.
+ */
+export const roomChips: readonly RoomObjectId[] = ["phone", "laptop", "controller", "speaker"];
 
 /** The object that opens `page` (or holds it: the laptop has Skills too), if any. */
 export function roomObjectForPage(page: string): RoomObject | undefined {

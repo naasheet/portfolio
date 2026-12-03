@@ -102,11 +102,12 @@ export function Island() {
   const index = current ? chapters.indexOf(current) : -1;
   const number = current ? chapterNumber(index) : "";
   const label = current?.name ?? copy.nav.menuTitle;
-  // Peek (R.4): pointing at a room object on Home shows where it goes, "01 Home → 03 Work ↵".
-  const hotOpens = roomObjects.find((o) => o.id === hot)?.opens;
+  // Peek (R.4, R2.1): pointing at an object on the desk shows what opens, "01 Home → 03·04
+  // tictacOS ↵" (its tag's prefix and the interface's name).
+  const hotObject = roomObjects.find((o) => o.id === hot);
   const peek =
-    finePointer && page === "home" && hotOpens?.kind === "page"
-      ? chapters.find((c) => c.id === hotOpens.page)
+    finePointer && page === "home" && hotObject?.label && hotObject.icon
+      ? { prefix: hotObject.tag?.prefix ?? "", name: hotObject.label }
       : undefined;
 
   const dwell = useRef<number | undefined>(undefined);
@@ -272,9 +273,11 @@ export function Island() {
             {label}
           </span>
           <ArrowRight aria-hidden className="size-4 text-island-accent" />
-          <span className="text-caption-2 font-mono text-island-accent">
-            {chapterNumber(chapters.indexOf(peek))}
-          </span>
+          {peek.prefix ? (
+            <span className="text-caption-2 font-mono text-island-accent">
+              {peek.prefix}
+            </span>
+          ) : null}
           <span className="text-subhead font-semibold text-island-text">
             {peek.name}
           </span>

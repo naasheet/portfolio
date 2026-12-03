@@ -148,10 +148,14 @@ export function RoomOverlay() {
         }
         const place = o.tag.place;
         // Beside it (the lamp's tag sits right of its arm, Home v3 board), or centred over / under.
-        const x = place === "right" ? v[b + 2]! + TAG_GAP : (v[b]! + v[b + 2]!) / 2;
+        const [fx, fy] = o.tag.at ?? [1, 0.5];
+        const x =
+          place === "right"
+            ? v[b]! + (v[b + 2]! - v[b]!) * fx + TAG_GAP
+            : (v[b]! + v[b + 2]!) / 2;
         const y =
           place === "right"
-            ? (v[b + 1]! + v[b + 3]!) / 2
+            ? v[b + 1]! + (v[b + 3]! - v[b + 1]!) * fy
             : place === "above"
               ? v[b + 1]! - TAG_GAP
               : v[b + 3]! + TAG_GAP;
@@ -266,12 +270,8 @@ export function RoomOverlay() {
           ref={pin}
           className="room-tag absolute top-0 left-0 flex items-center gap-1 rounded-chip bg-text-primary px-3 py-1 text-footnote whitespace-nowrap text-bg-base opacity-0"
         >
-          {info ? (
-            <>
-              <span className="font-mono text-caption-2 text-accent-primary">{info.number}</span>
-              {info.name}
-            </>
-          ) : null}
+          {/* The board's white pin: just the name. */}
+          {info?.name}
         </span>
       </div>
       {touch && !mouse ? <PhoneSheet info={info} open={sheetOpen} onOpen={open} /> : null}

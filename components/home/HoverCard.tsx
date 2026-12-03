@@ -1,73 +1,44 @@
 import { ArrowUpRight } from "lucide-react";
 import { Kbd } from "@/components/ui/Kbd";
 import { copy } from "@/content/copy";
-import { projects } from "@/content/projects";
+import { AppIcon } from "./AppIcon";
+import { AppRow } from "./AppRow";
 import type { RoomInfo } from "./roomInfo";
 
-/** Placeholder tile fills (Work's three projects) until content/projects.ts exists (4.1). */
-const TILE_FILLS = [
-  "bg-accent-primary/15",
-  "bg-accent-secondary/15",
-  "bg-text-tertiary/15",
-] as const;
-
 /**
- * The card above a hovered or focused room object (R.4, "Home — hovering the laptop"): 320 px
- * of glass with the number, name and subtitle (or, for the headphones, mug and lamp, their
- * action line), Work's first three projects, and "Click, or [3]" with the route. Presentational:
+ * The card above a hovered or focused object on the desk (R2.1, Home v3 board, "Hovering each
+ * device"): 320 px of glass with the app's icon, its name and one line, the apps inside (the
+ * laptop and the phone), and "Click, or [3] · [4]" with where it goes. Presentational:
  * RoomOverlay positions it.
  */
 export function HoverCard({ info }: { info: RoomInfo }) {
   const t = copy.home.room;
   return (
-    <div className="flex w-80 flex-col gap-4 rounded-card glass p-6 shadow-lift">
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <p className="flex items-baseline gap-2">
-            <span className="text-caption-1 font-mono text-accent-primary">
-              {info.number}
-            </span>
-            <span className="text-headline text-text-primary">{info.name}</span>
-          </p>
-          <p className="text-subhead text-text-secondary">{info.line}</p>
+    <div className="flex w-80 flex-col gap-4 rounded-card glass p-4 shadow-lift">
+      <div className="flex items-start gap-2">
+        <AppIcon icon={info.icon} size="md" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <p className="text-headline text-text-primary">{info.name}</p>
+          <p className="text-footnote text-text-secondary">{info.line}</p>
         </div>
-        {info.route ? (
-          <ArrowUpRight
-            aria-hidden
-            className="size-4 shrink-0 text-text-secondary"
-          />
-        ) : null}
+        <ArrowUpRight aria-hidden className="size-4 shrink-0 text-text-tertiary" />
       </div>
-      {info.id === "laptop" ? (
-        <div className="grid grid-cols-3 gap-2">
-          {TILE_FILLS.map((fill, i) => (
-            <div
-              key={fill}
-              className={`flex h-16 min-w-0 items-end rounded-control border border-border-default p-2 ${fill}`}
-            >
-              <span className="truncate text-caption-2 font-mono text-text-secondary">
-                {projects[i]?.title ?? ""}
-              </span>
-            </div>
-          ))}
-        </div>
-      ) : null}
+      {info.apps.length ? <AppRow apps={info.apps} /> : null}
       <div className="flex items-center justify-between border-t border-border-default pt-4">
         <span className="flex items-center gap-2 text-footnote text-text-secondary">
-          {info.keyHint ? (
-            <>
-              {t.clickOr}
-              <Kbd>{info.keyHint}</Kbd>
-            </>
-          ) : (
-            t.click
-          )}
+          {info.keys.length ? t.clickOr : t.click}
+          {info.keys.map((key, i) => (
+            <span key={key} className="flex items-center gap-2">
+              {i > 0 ? (
+                <span aria-hidden className="text-text-tertiary">
+                  ·
+                </span>
+              ) : null}
+              <Kbd>{key}</Kbd>
+            </span>
+          ))}
         </span>
-        {info.route ? (
-          <span className="text-caption-1 font-mono text-text-tertiary">
-            {info.route}
-          </span>
-        ) : null}
+        <span className="text-caption-1 font-mono text-text-tertiary">{info.where}</span>
       </div>
     </div>
   );

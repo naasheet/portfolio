@@ -1,12 +1,15 @@
 import { RoomLinks } from "@/components/home/RoomLinks";
 import { RoomOverlayLoader } from "@/components/home/RoomOverlayLoader";
-import { ChapterLink } from "@/components/nav/ChapterLink";
+import { AppIcon } from "@/components/home/AppIcon";
+import { RoomActionButton } from "@/components/home/RoomActionButton";
+import { roomInfo } from "@/components/home/roomInfo";
+import { TransitionLink } from "@/components/nav/TransitionLink";
 import { Kbd } from "@/components/ui/Kbd";
 import { LocalTime } from "@/components/ui/LocalTime";
 import { focusRing } from "@/components/ui/controlStyles";
-import { chapterNumber, chapters } from "@/content/chapters";
 import { copy } from "@/content/copy";
 import { profile } from "@/content/profile";
+import { roomChips } from "@/content/room";
 import { homeMetadata } from "@/lib/seo";
 
 export const metadata = homeMetadata;
@@ -15,6 +18,9 @@ const t = copy.home;
 
 /** The teal full stop after a title (Home board). */
 const Stop = () => <span className="text-accent-primary">.</span>;
+
+/** A phone chip: the app icon and its name (Home v3 board). */
+const chip = `flex h-11 items-center gap-2 rounded-chip glass pr-4 pl-2 text-callout text-text-primary ${focusRing}`;
 
 /** Hint separator. */
 const Dot = () => (
@@ -104,7 +110,7 @@ export default function Home() {
       {/* Also the no-WebGL / Save-Data cards (R.5): the same objects as glass link cards. */}
       <RoomOverlayLoader />
 
-      {/* Chip row, phone: a plain way into the five pages, above the Ask button. */}
+      {/* Chip row, phone (Home v3 board, "Idle"): straight into each interface, above Ask. */}
       <nav
         data-room-only
         data-intro-fade
@@ -113,19 +119,29 @@ export default function Home() {
       >
         <p className="px-6 text-subhead text-text-secondary">{t.hints.phone}</p>
         <ul className="flex [scrollbar-width:none] gap-2 overflow-x-auto px-6">
-          {chapters.slice(1).map((c, i) => (
-            <li key={c.id} className="shrink-0">
-              <ChapterLink
-                chapter={c.id}
-                className={`flex h-11 items-center gap-2 rounded-chip glass px-4 text-callout text-text-primary ${focusRing}`}
-              >
-                <span className="text-caption-2 font-mono text-text-tertiary">
-                  {chapterNumber(i + 1)}
-                </span>
-                {c.name}
-              </ChapterLink>
-            </li>
-          ))}
+          {roomChips.map((id) => {
+            const info = roomInfo(id);
+            if (!info) return null;
+            const body = (
+              <>
+                <AppIcon icon={info.icon} size="xs" />
+                {info.name}
+              </>
+            );
+            return (
+              <li key={id} className="shrink-0">
+                {info.route ? (
+                  <TransitionLink href={info.route} className={chip}>
+                    {body}
+                  </TransitionLink>
+                ) : (
+                  <RoomActionButton id={id} className={chip}>
+                    {body}
+                  </RoomActionButton>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </nav>
     </div>
