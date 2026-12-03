@@ -1,175 +1,278 @@
 /*
- * The particle room on Home (R.3; Home boards in stuff/reference/home/). One entry per node in
- * public/models/room.glb, in a fixed order: an object's index here is its `aObject` id (0–8)
- * in the canvas. Shares are the states board's table and, with the ambience, add up to 1.
+ * The desk on Home (R2.1, Home v3 board: stuff/reference/r2/R2.1-R2.7_home_*). One entry per
+ * node in public/models/desk.glb, in a fixed order: an object's index here is its `aObject` id
+ * (0–12) in the canvas (`aRoom.x`). Shares are of all the particles; with the ambience they add
+ * up to 1.
  *
- * Geometry numbers are in the model's own units (Y up, the desk at y = 0, about 12 × 5.3);
- * canvas/shapes/room.ts fits the whole room into the view afterwards.
+ * Geometry numbers are in the model's own units (Y up, the desk at y = 0, about 13 × 5.7, the
+ * wall at z ≈ −2.6); canvas/shapes/room.ts fits the whole desk into the view afterwards.
  */
 import type { PageId } from "./chapters";
 
 export type RoomObjectId =
-  | "about"
-  | "music"
-  | "now"
-  | "work"
-  | "skills"
-  | "arcade"
-  | "lights"
-  | "contact"
+  | "laptop"
+  | "lamp"
+  | "speaker"
+  | "camera"
+  | "controller"
+  | "phone"
+  | "can"
+  | "keyboard"
+  | "mouse"
+  | "poster1"
+  | "poster2"
+  | "poster3"
   | "plant";
 
-/** What clicking the object does (R.4): a page, or one of the in-place actions. */
+/**
+ * What clicking the object does: a page (until each device's interface exists, R2.2+), or an
+ * in-place action. `none`: decorative (the mouse; the posters until their cards, R2.5).
+ */
 export type RoomOpens =
   | { kind: "page"; page: PageId }
-  | { kind: "music" | "theme" | "now" | "plant" };
+  | { kind: "music" | "theme" | "now" | "plant" | "hand" | "terminal" | "none" };
 
-/** The faint label at rest (R.4): its prefix ("03", "T", "♪") and whether it sits above or below. */
-export type RoomTag = { prefix: string; place: "above" | "below" };
+/** The faint label at rest: its prefix ("03·04", "T", "H"; "" for none) and where it sits. */
+export type RoomTag = { prefix: string; place: "above" | "below" | "right" };
 
-/** Where an object stands in the phone layout: its centre on the desk (x, z) and a scale. */
-export type PhonePlace = { x: number; z: number; scale: number };
+/**
+ * Where an object stands in the phone layout: its centre on the desk (x, z), a scale, and for
+ * objects on the wall the height its bottom sits at (`y`; default: on the desk).
+ */
+export type PhonePlace = { x: number; z: number; scale: number; y?: number };
+
+/** A flat face drawn from an image (R2.1): bottom-left corner, the right and up edges. */
+export type Face = {
+  origin: readonly [number, number, number];
+  right: readonly [number, number, number];
+  up: readonly [number, number, number];
+  /** Unit normal, out of the face: the drawn points sit a little in front of it. */
+  normal: readonly [number, number, number];
+};
 
 export type RoomObject = {
   id: RoomObjectId;
-  /** The node's name in room.glb. */
+  /** The node's name in desk.glb. */
   node: string;
-  /** The tag next to the object. Plant has none (it's a secret). */
+  /** The interface it opens (or what it is); null: no label (the plant, the mouse). */
   label: string | null;
   /** How the tag reads and where it sits (null: no tag). */
   tag: RoomTag | null;
-  /** The thing itself, for "Or tap the envelope again" on phones (R.5). */
+  /** The thing itself, for "Or tap the phone again" on phones. */
   noun: string;
-  /** For objects that don't open a page: one line on the hover card and phone sheet (R.5). */
+  /** For objects that don't open a page: one line on the hover card and phone sheet. */
   action: string | null;
   opens: RoomOpens;
+  /** Other pages that belong to this device (the focus morph runs from it for them too). */
+  alsoPages?: readonly PageId[];
   /** Its keyboard shortcut, if any. */
   key: string | null;
-  /** Share of all the particles (0–1). */
+  /** Share of all the particles (0–1), its image face included. */
   share: number;
-  /** Idle motion (built in later R chunks; steam is in R.3). */
-  idle: string;
-  /** Phone layout (under 768 px), three rows; null = not shown (the lamp). */
+  /**
+   * An image drawn on a face (deskTextures.ts): the laptop's mini desktop, the phone's lock
+   * screen, each poster. `faceShare` of the object's points form the image; the rest are
+   * sampled from the model (all of a poster is image: its node is a bare quad).
+   */
+  face?: { image: DeskImage; at: Face; faceShare: number };
+  /** Phone layout (under 768 px); null = not on the phone desk (its points become dust). */
   phone: PhonePlace | null;
 };
 
+/** The images drawn in canvas/shapes/deskTextures.ts. */
+export type DeskImage = "desktop" | "lockscreen" | "frantz" | "modalSoul" | "entergalactic";
+
+/** The three posters: their quads in desk.glb (front face at z = −2.58). */
+const poster = (x0: number, x1: number, y0: number, y1: number): Face => ({
+  origin: [x0, y0, -2.575],
+  right: [x1 - x0, 0, 0],
+  up: [0, y1 - y0, 0],
+  normal: [0, 0, 1],
+});
+
 export const roomObjects: readonly RoomObject[] = [
   {
-    id: "about",
-    node: "about",
-    label: "About",
-    tag: { prefix: "02", place: "above" },
-    noun: "the frame",
-    action: null,
-    opens: { kind: "page", page: "about" },
-    key: "2",
-    share: 0.07,
-    idle: "Photo frame. The silhouette can become your photo later.",
-    phone: { x: 0, z: -3.7, scale: 1 },
-  },
-  {
-    id: "music",
-    node: "music",
-    label: "Music",
-    tag: { prefix: "♪", place: "below" },
-    noun: "the headphones",
-    action: "Opens the music player.",
-    opens: { kind: "music" },
-    key: null,
-    share: 0.07,
-    idle: "Pulses to the beat while music plays",
-    phone: { x: -1.95, z: 3.1, scale: 0.7 },
-  },
-  {
-    id: "now",
-    node: "mug",
-    label: "Now",
-    tag: { prefix: "·", place: "below" },
-    noun: "the mug",
-    action: "What I'm working on right now.",
-    opens: { kind: "now" },
-    key: null,
-    share: 0.05,
-    idle: "Steam rises and curls, always",
-    phone: { x: -2.3, z: 0.1, scale: 1 },
-  },
-  {
-    id: "work",
-    node: "work",
-    label: "Work",
-    tag: { prefix: "03", place: "below" },
+    id: "laptop",
+    node: "laptop",
+    label: "tictacOS",
+    tag: { prefix: "03·04", place: "below" },
     noun: "the laptop",
     action: null,
     opens: { kind: "page", page: "work" },
+    alsoPages: ["skills"],
     key: "3",
-    share: 0.23,
-    idle: "Code on the screen types itself; the amber cursor blinks",
-    phone: { x: 0.55, z: 0.3, scale: 0.95 },
+    share: 0.17,
+    // The screen insert (normal 0, 0.14, 0.99): x −3.0…−0.1, y 1.019…2.802.
+    face: {
+      image: "desktop",
+      faceShare: 0.45,
+      at: {
+        origin: [-3.0, 1.019, -1.735],
+        right: [2.9, 0, 0],
+        up: [0, 1.783, -0.251],
+        normal: [0, 0.14, 0.99],
+      },
+    },
+    phone: { x: -0.7, z: -0.9, scale: 0.82 },
   },
   {
-    id: "skills",
-    node: "skills",
-    label: "Skills",
-    tag: { prefix: "04", place: "above" },
-    noun: "the pencils",
-    action: null,
-    opens: { kind: "page", page: "skills" },
-    key: "4",
+    id: "lamp",
+    node: "lamp",
+    label: "Lights",
+    tag: { prefix: "T", place: "right" },
+    noun: "the lamp",
+    action: "Switches the lights: dark or light theme.",
+    opens: { kind: "theme" },
+    key: "T",
+    share: 0.07,
+    phone: { x: 2.05, z: -1.1, scale: 0.58 },
+  },
+  {
+    id: "speaker",
+    node: "speaker",
+    label: "Smokify",
+    tag: { prefix: "", place: "below" },
+    noun: "the speaker",
+    action: "What I'm listening to. Plays in the island.",
+    opens: { kind: "music" },
+    key: null,
     share: 0.06,
-    idle: "Pencils sway a little",
-    phone: { x: 1.95, z: -3.7, scale: 1 },
+    phone: { x: -0.35, z: 1.25, scale: 0.72 },
   },
   {
-    id: "arcade",
-    node: "arcade",
-    label: "Arcade",
+    id: "camera",
+    node: "camera",
+    label: "Tony",
+    tag: { prefix: "H", place: "below" },
+    noun: "the camera",
+    action: "Viewfinder starts Hand mode.",
+    opens: { kind: "hand" },
+    key: "H",
+    share: 0.05,
+    phone: { x: 1.6, z: 1.3, scale: 0.85 },
+  },
+  {
+    id: "controller",
+    node: "controller",
+    label: "JoyStation",
     tag: { prefix: "05", place: "below" },
     noun: "the controller",
     action: null,
     opens: { kind: "page", page: "arcade" },
     key: "5",
-    share: 0.08,
-    idle: "Buttons blink amber once every ~8 s",
-    phone: { x: 0.1, z: 3.2, scale: 0.7 },
+    share: 0.07,
+    phone: { x: 1.75, z: 2.95, scale: 0.72 },
   },
   {
-    id: "lights",
-    node: "lamp",
-    label: "Lights",
-    tag: { prefix: "T", place: "above" },
-    noun: "the lamp",
-    action: "Switches the lights: dark or light theme.",
-    opens: { kind: "theme" },
-    key: "T",
+    id: "phone",
+    node: "phone",
+    label: "cherryOS",
+    tag: { prefix: "02·06", place: "below" },
+    noun: "the phone",
+    action: null,
+    opens: { kind: "page", page: "about" },
+    alsoPages: ["contact"],
+    key: "2",
     share: 0.06,
-    idle: "The bulb flickers on when the room assembles",
+    // The front face (normal 0, 0.24, 0.97), inset a little from the body's edge.
+    face: {
+      image: "lockscreen",
+      faceShare: 0.55,
+      at: {
+        origin: [-4.54, 0.27, 0.11],
+        right: [0.78, 0, 0],
+        up: [0, 1.55, -0.384],
+        normal: [0, 0.24, 0.97],
+      },
+    },
+    phone: { x: -2.3, z: 1.2, scale: 0.85 },
+  },
+  {
+    id: "can",
+    node: "can",
+    label: "Now",
+    tag: { prefix: "·", place: "below" },
+    noun: "the can",
+    action: "What I'm working on right now.",
+    opens: { kind: "now" },
+    key: null,
+    share: 0.025,
+    phone: { x: -2.35, z: 2.95, scale: 0.95 },
+  },
+  {
+    id: "keyboard",
+    node: "keyboard",
+    label: "Terminal",
+    tag: null,
+    noun: "the keyboard",
+    action: "Opens the Terminal.",
+    opens: { kind: "terminal" },
+    key: "`",
+    share: 0.045,
     phone: null,
   },
   {
-    id: "contact",
-    node: "contact",
-    label: "Contact",
-    tag: { prefix: "06", place: "below" },
-    noun: "the envelope",
+    id: "mouse",
+    node: "mouse",
+    label: null,
+    tag: null,
+    noun: "the mouse",
     action: null,
-    opens: { kind: "page", page: "contact" },
-    key: "6",
-    share: 0.07,
-    idle: "Flap lifts 2° on hover",
-    phone: { x: 2.05, z: 3.1, scale: 0.7 },
+    opens: { kind: "none" },
+    key: null,
+    share: 0.01,
+    phone: null,
+  },
+  {
+    id: "poster1",
+    node: "poster1",
+    label: "Frantz",
+    tag: { prefix: "", place: "below" },
+    noun: "the poster",
+    action: null,
+    opens: { kind: "none" },
+    key: null,
+    share: 0.03,
+    face: { image: "frantz", faceShare: 1, at: poster(1.67, 2.83, 3.95, 5.55) },
+    phone: { x: -0.55, z: -2.6, scale: 0.85, y: 2.75 },
+  },
+  {
+    id: "poster2",
+    node: "poster2",
+    label: "Modal Soul",
+    tag: { prefix: "", place: "below" },
+    noun: "the poster",
+    action: null,
+    opens: { kind: "none" },
+    key: null,
+    share: 0.03,
+    face: { image: "modalSoul", faceShare: 1, at: poster(3.08, 4.22, 4.09, 5.69) },
+    phone: { x: 0.75, z: -2.6, scale: 0.85, y: 2.75 },
+  },
+  {
+    id: "poster3",
+    node: "poster3",
+    label: "Entergalactic",
+    tag: { prefix: "", place: "below" },
+    noun: "the poster",
+    action: null,
+    opens: { kind: "none" },
+    key: null,
+    share: 0.03,
+    face: { image: "entergalactic", faceShare: 1, at: poster(4.47, 5.63, 3.95, 5.55) },
+    phone: { x: 2.05, z: -2.6, scale: 0.85, y: 2.75 },
   },
   {
     id: "plant",
     node: "plant",
     label: null,
     tag: null,
-    noun: "the plant",
+    noun: "the ivy",
     action: null,
     opens: { kind: "plant" },
     key: null,
-    share: 0.06,
-    idle: "Leaves sway",
-    phone: { x: -1.95, z: -3.7, scale: 1 },
+    share: 0.1,
+    phone: { x: -2.2, z: -2.6, scale: 0.5, y: 2.6 },
   },
 ];
 
@@ -185,45 +288,42 @@ export const roomAmbience = {
   motes: 0.01,
 } as const;
 
-/** Model-space geometry the ambience and the details are built around. */
+/** Model-space geometry the ambience is built around. */
 export const roomGeometry = {
   /** The desk surface (x and z ranges), at y = 0; the front edge is its +z side. */
-  desk: { x: [-5.8, 6.9], z: [-3.4, 2.3] },
-  /** Phone desk (three rows), at y = 0. */
-  phoneDesk: { x: [-3, 3], z: [-4.1, 4.1] },
-  /** The light pool on the desk under the lamp's shade, and the shade's mouth above it. */
-  pool: { centre: [3.95, 0, -0.95], radius: 1.25 },
-  shade: { centre: [4.2, 0.87, -1.2], radius: 0.42 },
-  /** The bulb inside the shade: where the theme reveal starts (R.5). */
-  bulb: [4.35, 1.4, -1.3],
-  /** The laptop screen's inner face: bottom-left corner, the right and up edges. */
-  screen: {
-    origin: [-1.45, 0.275, -1.315],
-    right: [2.9, 0, 0],
-    up: [0, 1.712, -0.556],
-    /** Share of the laptop's particles drawn as code (the rest form the laptop). */
-    share: 0.25,
-  },
-  /** Steam over the mug: three wisps from the rim, rising this high. */
-  steam: { origin: [-1.75, 0.66, 1.55], height: 0.95, wisps: 3, share: 0.4 },
+  desk: { x: [-6.1, 6.7], z: [-2.5, 3.1] },
+  /** Phone desk (two rows and the edge), at y = 0. */
+  phoneDesk: { x: [-3, 3], z: [-2.5, 3.7] },
+  /**
+   * The light pool on the desk under the lamp's head (between the laptop and the speaker), and
+   * the shade's mouth above it.
+   */
+  pool: { centre: [1.45, 0, -1.0], radius: 1.25 },
+  shade: { centre: [1.75, 2.85, -1.65], radius: 0.32 },
+  /** The bulb inside the shade: where the theme reveal starts. */
+  bulb: [1.8, 3.0, -1.65],
 } as const;
 
 /**
- * Tab order through the room (R.4, R.5): left to right on screen. The plant is never in it (it's
- * a secret: no tag, no hover, a click waters it).
+ * Tab order through the desk: left to right on screen. Not the plant (a secret), the mouse or
+ * the posters (decorative until their cards).
  */
 export const roomTabOrder: readonly RoomObjectId[] = [
-  "music",
-  "about",
-  "now",
-  "work",
-  "arcade",
-  "skills",
-  "contact",
-  "lights",
+  "can",
+  "phone",
+  "laptop",
+  "keyboard",
+  "speaker",
+  "lamp",
+  "camera",
+  "controller",
 ];
 
-/** The object that opens `page`, if any. */
+/** The object that opens `page` (or holds it: the laptop has Skills too), if any. */
 export function roomObjectForPage(page: string): RoomObject | undefined {
-  return roomObjects.find((o) => o.opens.kind === "page" && o.opens.page === page);
+  return roomObjects.find(
+    (o) =>
+      (o.opens.kind === "page" && o.opens.page === page) ||
+      o.alsoPages?.some((p) => p === page),
+  );
 }

@@ -5,7 +5,7 @@ const HEIGHT = 256;
 const MAX_FONT_PX = 200;
 
 /** The SF Pro Display stack from next/font (CLAUDE.md §7); never a hardcoded family. */
-function displayFamily(): string {
+export function displayFamily(): string {
   const value = getComputedStyle(document.documentElement)
     .getPropertyValue("--font-sf-display")
     .trim();

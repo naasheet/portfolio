@@ -21,16 +21,15 @@ uniform float uSize;             // point size in CSS px at depth 1 (base 16 x t
 uniform float uDriftTime;        // drift clock: seconds x the mood's drift speed (3.5)
 uniform float uSpread;           // the mood's spread: how far points drift from their shape
 
-// The room (R.3). aRoom is fixed per particle (canvas/shapes/room.ts) and only read while
+// The desk (R.3, R2.1). aRoom is fixed per particle (canvas/shapes/room.ts) and only read while
 // uRoom > 0, so on every other shape the particles behave as object -1.
-uniform float uRoom;             // 0 -> 1 as the room assembles (tweened with the morph)
-uniform float uPhone;            // 0 desktop, 1 phone layout (no lamp: its points are dust)
+uniform float uRoom;             // 0 -> 1 as the desk assembles (tweened with the morph)
+uniform float uPhone;            // 0 desktop, 1 phone layout (keyboard and mouse become dust)
 uniform float uLamp;             // 1 lamp on (dark theme), 0 off (light theme)
 uniform float uDeskY;            // the desk plane's height, shape units (reflections flip here)
 uniform vec4 uPool;              // light pool: centre xyz, radius
-uniform vec4 uSteam;             // steam: origin xyz, rise height
 // R.4: hover / focus highlight per object (content/room.ts order) and the strongest of them.
-uniform float uHot[9];
+uniform float uHot[13];
 uniform float uAnyHot;
 // R.4: opening a page from the room (or coming back): the focus object grows first, the rest
 // bursts outward (uBurst 0 -> 1 -> 0) and re-forms. uFocus -1 = none. Matches morph.ts.
@@ -42,18 +41,18 @@ uniform float uExplode;          // 0 -> 1 -> 0
 uniform float uLeaf;             // 0 -> 1
 uniform vec4 uLeafAxis;          // plant box: centre x, base y, centre z, height
 uniform float uPlant;            // the plant's object id
-// R.6 intro: the screen code types in line by line, the lamp's bulb flickers on.
-uniform float uType;             // 0 -> 1: lines with aRoom.w above it are hidden
+// R.6 intro: the screens type in row by row, the lamp's bulb flickers on.
+uniform float uType;             // 0 -> 1: screen rows with aRoom.w above it are hidden
 uniform float uBulb;             // 0 -> 1, times uLamp
 
 attribute vec3 aFrom;
 attribute vec3 aTo;
 attribute vec4 aRandom;          // x: morph delay, y: size, z: seed, w: spare
-// x: object (0-8, content/room.ts order; -1 none), y: kind, z: tint, w: extra.
-// Kinds (ROOM_KIND in room.ts): 0 object, 1 screen code, 2 cursor, 3 dust, 4 front edge,
-// 5 light pool, 6 light cone, 7 mote, 8 steam. Tint: 0 own colour, 1 teal, 2 amber, 3 grey.
-// Extra: the steam's wisp (0-2); screen code / cursor: its line (1/n … 1, R.6 typing); for the
-// lamp's points, the pool and the cone: 1 = becomes dust on phones.
+// x: object (0-12, content/room.ts order; -1 none), y: kind, z: tint, w: extra.
+// Kinds (ROOM_KIND in room.ts): 0 object, 1 drawn face (screen or poster), 3 dust, 4 front edge,
+// 5 light pool, 6 light cone, 7 mote. Tint: 0 own colour, 1 teal, 2 amber, 3 grey (white).
+// Extra: a screen's row (1/n … 1, R.6 typing; posters 0); an object's points: 1 = becomes dust
+// on phones (the keyboard and the mouse aren't on the phone desk).
 attribute vec4 aRoom;
 
 varying vec3 vColor;
@@ -82,22 +81,6 @@ void main() {
     pos += dir * uLeaf * isRoom * up * (0.08 + 0.25 * reach) * uLeafAxis.w;
   }
 
-  // Steam (R.3): three wisps rise from the mug, curl and fade with height, always moving.
-  float steamFade = 1.0;
-  if (kind == 8 && isRoom > 0.0) {
-    float s = uSteam.w / 0.95; // shape units per model unit (content/room.ts steam.height)
-    float wisp = aRoom.w;
-    float h = fract(aRandom.z * 7.31 + uTime * 0.16 + wisp * 0.37);
-    float curl = uTime * 1.1 + wisp * 2.1 + h * 5.0;
-    vec3 steam = uSteam.xyz + vec3(
-      (wisp - 1.0) * 0.16 * s + sin(curl) * 0.14 * s * h + (aRandom.w - 0.5) * 0.05 * s,
-      h * uSteam.w,
-      cos(curl * 0.8) * 0.06 * s * h + (aRandom.x - 0.5) * 0.04 * s
-    );
-    pos = mix(pos, steam, isRoom);
-    steamFade = smoothstep(0.0, 0.12, h) * (1.0 - h);
-  }
-
   // Slow drift: one smooth noise field, so neighbours move together and outlines stay crisp
   // (3.2: per-particle seeds in the field smeared thin strokes), plus a tiny per-particle wobble.
   // The mood (3.5) sets the speed (uDriftTime runs at its drift rate) and the reach (uSpread).
@@ -113,25 +96,23 @@ void main() {
   vec3 roomColor = color;
   float roomAlpha = 1.0;
   float roomSize = 1.0;
-  vec3 grey = mix(vec3(0.86), vec3(0.42), uTheme);
+  vec3 grey = mix(vec3(0.86), vec3(0.18), uTheme);
   if (aRoom.z > 0.5) roomColor = aRoom.z < 1.5 ? uColorA : (aRoom.z < 2.5 ? uColorB : grey);
-  float lamp = uLamp * uBulb * (1.0 - uPhone);
-  if (kind == 1) { roomSize = 0.95; roomAlpha = step(aRoom.w, uType + 0.001); }
-  else if (kind == 2) { roomSize = 0.9; roomAlpha = step(aRoom.w, uType + 0.001); }
+  float lamp = uLamp * uBulb;
+  if (kind == 1) { roomSize = 0.9; roomAlpha = step(aRoom.w, uType + 0.001); }
   else if (kind == 3) { roomAlpha = 0.3; roomSize = 0.55; }
   else if (kind == 4) { roomAlpha = 0.7; roomSize = 0.65; }
   else if (kind == 5) { roomAlpha = 0.85 * lamp; roomSize = 0.75; }
   else if (kind == 6) { roomAlpha = 0.12 * lamp; roomSize = 0.7; }
   else if (kind == 7) { roomAlpha = 0.45; roomSize = 0.8; }
-  else if (kind == 8) { roomAlpha = 0.6 * steamFade; roomSize = 1.1; }
   // Warm light: objects, dust and motes near the pool take on the lamp's amber.
   if (kind == 0 || kind == 3 || kind == 4 || kind == 7) {
     vec2 pd = pos.xz - uPool.xz;
     float warm = uPool.w > 0.0 ? exp(-dot(pd, pd) / (uPool.w * uPool.w)) : 0.0;
     roomColor = mix(roomColor, uColorB, warm * lamp * 0.7);
   }
-  // Phones have no lamp: its points, the pool and the cone become desk dust.
-  float toDust = (kind == 0 || kind == 5 || kind == 6) && aRoom.w > 0.5 ? uPhone : 0.0;
+  // Objects that aren't on the phone desk (keyboard, mouse) become desk dust there.
+  float toDust = kind == 0 && aRoom.w > 0.5 ? uPhone : 0.0;
   roomColor = mix(roomColor, color, toDust);
   roomAlpha = mix(roomAlpha, 0.3, toDust);
   roomSize = mix(roomSize, 0.55, toDust);
@@ -170,10 +151,10 @@ void main() {
 
 #ifdef REFLECT
   // Reflection pass (R.3, Home only): the same points flipped about the desk, faint, fading with
-  // height. Only the objects, the code and the steam reflect (the desk's own dust doesn't).
+  // height. Only the objects and their drawn faces reflect (the desk's own dust doesn't).
   float above = max(pos.y - uDeskY, 0.0);
   pos.y = uDeskY - (pos.y - uDeskY);
-  float reflective = kind <= 2 || kind == 8 ? 1.0 : 0.0;
+  float reflective = kind <= 1 ? 1.0 : 0.0;
   alphaScale *= 0.16 * exp(-above * 1.8) * reflective * isRoom;
 #endif
 

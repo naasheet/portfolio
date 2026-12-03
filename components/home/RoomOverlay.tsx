@@ -146,9 +146,17 @@ export function RoomOverlay() {
           el.style.opacity = "0";
           return;
         }
-        const x = (v[b]! + v[b + 2]!) / 2;
-        const y = o.tag.place === "above" ? v[b + 1]! - TAG_GAP : v[b + 3]! + TAG_GAP;
-        el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, ${o.tag.place === "above" ? "-100%" : "0"})`;
+        const place = o.tag.place;
+        // Beside it (the lamp's tag sits right of its arm, Home v3 board), or centred over / under.
+        const x = place === "right" ? v[b + 2]! + TAG_GAP : (v[b]! + v[b + 2]!) / 2;
+        const y =
+          place === "right"
+            ? (v[b + 1]! + v[b + 3]!) / 2
+            : place === "above"
+              ? v[b + 1]! - TAG_GAP
+              : v[b + 3]! + TAG_GAP;
+        const shift = place === "right" ? "0, -50%" : place === "above" ? "-50%, -100%" : "-50%, 0";
+        el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(${shift})`;
         el.style.opacity = !on ? "0" : current ? (current === o.id ? "0" : "0.35") : "1";
       });
 

@@ -4,7 +4,7 @@ import { useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import { fallbackMood, SCATTER_FADE, shapePageAt } from "@/content/chapters";
 import { roomObjectForPage, roomObjects } from "@/content/room";
-import { screen } from "@/content/screen";
+import { SCREEN_ROWS } from "./shapes/deskTextures";
 import { gsap } from "@/lib/motion/gsap";
 import { finishIntro } from "@/lib/motion/intro";
 import { useStore } from "@/lib/store";
@@ -60,10 +60,6 @@ function layoutState(phone: boolean) {
     poolY: l.pool[1],
     poolZ: l.pool[2],
     poolR: l.pool[3],
-    steamX: l.steam[0],
-    steamY: l.steam[1],
-    steamZ: l.steam[2],
-    steamH: l.steam[3],
   };
 }
 
@@ -157,7 +153,7 @@ export function RouteMorph({ pathname }: { pathname: string }) {
         .call(finishIntro, [], INTRO.settle)
         .to(
           liveRoom,
-          { type: 1, duration: 0.5, ease: `steps(${screen.lines.length})` },
+          { type: 1, duration: 0.5, ease: `steps(${SCREEN_ROWS})` },
           INTRO.settle,
         )
         .to(

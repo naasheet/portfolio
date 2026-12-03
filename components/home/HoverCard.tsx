@@ -38,7 +38,7 @@ export function HoverCard({ info }: { info: RoomInfo }) {
           />
         ) : null}
       </div>
-      {info.id === "work" ? (
+      {info.id === "laptop" ? (
         <div className="grid grid-cols-3 gap-2">
           {TILE_FILLS.map((fill, i) => (
             <div

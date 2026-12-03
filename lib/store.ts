@@ -154,8 +154,8 @@ export type ThemeSlice = {
   toggleMode: () => void;
 };
 
-/** Objects in the particle room (content/room.ts roomObjects). */
-export const ROOM_OBJECT_COUNT = 9;
+/** Objects on the desk (content/room.ts roomObjects). */
+export const ROOM_OBJECT_COUNT = 13;
 
 /**
  * The particle room's interaction (R.4). The canvas projects each object's box to the screen

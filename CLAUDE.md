@@ -366,9 +366,11 @@ Near-black neutral, teal accent, amber for highlights. CSS variables use these n
   `uPool`, `uSteam` (R.3), `uHot[9]`, `uAnyHot`, `uFocus`, `uBurst` (R.4), `uLeaf`, `uLeafAxis`,
   `uPlant` (R.5), `uType`, `uBulb` (R.6), `uExplode` (6.5), plus `uPixelRatio` and
   `uSize`. Attributes since: `aRoom` (R.3).
-- **Desk model (R2):** Home's shape comes from `public/models/desk.glb` (nodes in R2), replacing
-  `room.glb`. The room attributes below describe the room.glb build; rework them for the desk's
-  nodes (the object count changes, so `uHot` and the `aRoom.x` ids change with it).
+- **Desk model (R2.1, built):** Home's shape comes from `public/models/desk.glb` (13 nodes, the
+  ids 0–12 in `content/room.ts` order; `uHot[13]`). The laptop screen, the phone's lock screen and
+  the posters are drawn on small canvases (`canvas/shapes/deskTextures.ts`, channel masks, not
+  colours) and sampled as kind 1. No steam any more (`uSteam` is gone); the lamp and its pool are
+  on the phone layout too. Details in `docs/r2-progress.md`.
 - **Room attributes (R.7 naming vs. what's built):** the design names `aObject` and `aWarm`. As
   built (approved in R.3): `aObject` is `aRoom.x` (object 0–8, −1 elsewhere, plus kind, tint and
   extra in `aRoom.yzw`), and the warm light is computed in the shader from each point's distance to
@@ -596,7 +598,8 @@ canvas, music, terminal, AR and Slice are the identity of the site; never cut th
 **R2 (the desk) is defined (2026-12-03, see "R2 — the desk"):** Home moves from `room.glb` to
 `desk.glb` and pages move into device interfaces. Its chunks aren't numbered yet. Where the R.3–R.6
 notes below (room objects, frame / pencils / mug / headphones / envelope, `uHot[9]`) disagree with
-R2, R2 wins; they describe what's built today, not the target.
+R2, R2 wins. **R2.1 part 1 is built** (the desk shape, intro position, clicks); part 2 (hover card
+v2, tags, phone sheet and chips, fallback cards) is next. Per-chunk notes: `docs/r2-progress.md`.
 
 Current phase: **9 — Games** (9.1, the game shell, is next). Phase 8 (AR, 8.1–8.5) is complete.
 Phase 6 (Terminal, 6.1–6.6) is complete. Build order changed after 6.6: Phase 7 (Chatbot) now comes after Phase 9 and before Phase 10 (§14); until then the

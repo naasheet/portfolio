@@ -382,7 +382,7 @@ Reply to this email to answer them.`,
     pages: "Open About, Work, Skills, Arcade or Contact",
     groups: { everywhere: "Everywhere", home: "Home" },
   },
-  /** Home (R.1, Home board): the intro and the hint row. The room arrives in R.3. */
+  /** Home (R.1; Home v3 board, R2.1): the intro and the hint row over the desk. */
   home: {
     // TODO(content): confirm "Open to work" (the role line follows profile.title).
     status: "Open to work",
@@ -390,7 +390,7 @@ Reply to this email to answer them.`,
     title: "Hi, I'm Nasheet",
     lines: [
       "Full-stack and AI developer.",
-      "This is my desk. Pick something up.",
+      "This is my actual desk. Everything on it opens.",
     ],
     /** The phone's eyebrow and title (Home — phone 390). */
     eyebrow: "Hi, I'm Nasheet",
@@ -398,8 +398,9 @@ Reply to this email to answer them.`,
     hints: {
       look: "Hover to look, click to open",
       or: "or",
-      hand: "Hold still in Hand mode",
-      phone: "Tap something on the desk. Or jump straight there:",
+      /** After the ` key (R2.1, Home v3 board). */
+      keyboard: "the keyboard opens the Terminal",
+      phone: "Tap something on the desk. Or jump straight in:",
       /** Accessible name of the phone's chip row. */
       pages: "Pages",
     },

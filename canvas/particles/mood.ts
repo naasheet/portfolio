@@ -92,8 +92,8 @@ export function stopMood(): void {
 }
 
 /**
- * The room (R.3), live: `room` 0–1 shows the room's extras (aRoom kinds, warm light, steam,
- * reflection, the 25° tilt), `phone` 0–1 the phone layout's rules (no lamp, no pool), plus the
+ * The desk (R.3, R2.1), live: `room` 0–1 shows the desk's extras (aRoom kinds, warm light,
+ * reflection, the 25° tilt), `phone` 0–1 the phone layout's rules (its tilt and lift), plus the
  * layout's reference points in shape units. Tweened with the morph, so a page change or a
  * desktop / phone switch slides instead of jumping. Particles copies it into the uniforms.
  */
@@ -105,11 +105,7 @@ export const liveRoom = {
   poolY: 0,
   poolZ: 0,
   poolR: 0,
-  steamX: 0,
-  steamY: 0,
-  steamZ: 0,
-  steamH: 1,
-  /** R.6: how much of the screen code has typed in (0–1, by line) and the lamp's bulb (0–1). */
+  /** R.6: how much of the screens has typed in (0–1, by row) and the lamp's bulb (0–1). */
   type: 1,
   bulb: 1,
 };

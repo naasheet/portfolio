@@ -1,8 +1,10 @@
 /*
- * What each object in the particle room does (R.4, R.5), shared by the hover click, the hidden
+ * What each object on the desk does (R.4, R.5, R2.1), shared by the hover click, the hidden
  * keyboard links, the phone sheet and the no-WebGL cards: open a page (pushed at once; the
- * canvas's morph is the transition), switch the theme from the lamp's bulb, open the Now card
- * in the island, open the music player (5.2), or water the plant (a secret).
+ * canvas's morph is the transition; each device's own interface replaces this from R2.2),
+ * switch the theme from the lamp's bulb, open the Now card in the island (the can), open the
+ * music player (the speaker, until Smokify), turn Hand mode on (the camera, until Tony), open
+ * the Terminal (the keyboard), or water the ivy (a secret).
  */
 import { createElement } from "react";
 import { chapters } from "@/content/chapters";
@@ -11,7 +13,7 @@ import { roomObjects, type RoomObjectId } from "@/content/room";
 import { island, subscribeIsland, getIsland } from "@/lib/island";
 import { navigate, type PushRouter } from "@/lib/motion/pageTransition";
 import { findSecret } from "@/lib/secrets";
-import { toggleTheme } from "@/lib/shortcuts";
+import { openTerminal, setHandMode, toggleTheme } from "@/lib/shortcuts";
 import { useStore } from "@/lib/store";
 import { openMusic } from "@/components/player/openMusic";
 import { NowCard } from "./NowCard";
@@ -26,7 +28,7 @@ function bulbOrigin() {
 
 let nowWatch: (() => void) | null = null;
 
-/** The mug: the Now card as the island's expanded shape; it leaves when the card closes. */
+/** The can: the Now card as the island's expanded shape; it leaves when the card closes. */
 export function openNow(): void {
   island.push({
     id: "now",
@@ -44,7 +46,7 @@ export function openNow(): void {
   });
 }
 
-/** The plant: grow the leaf; the first time, an island achievement. */
+/** The ivy: grow the leaf; the first time, an island achievement. */
 export function waterPlant(): void {
   useStore.getState().room.setLeaf(true);
   const found = findSecret("plant");
@@ -78,6 +80,14 @@ export function openRoomObject(id: RoomObjectId, router: PushRouter): void {
       return;
     case "plant":
       waterPlant();
+      return;
+    case "hand":
+      setHandMode(true);
+      return;
+    case "terminal":
+      openTerminal();
+      return;
+    case "none":
       return;
   }
 }

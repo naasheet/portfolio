@@ -265,7 +265,9 @@ export const SHORTCUTS: readonly Shortcut[] = [
     id: "ar",
     group: "everywhere",
     key: "A",
-    match: ["a", "A"],
+    // R2.1: H too (the camera on the desk, Tony, is tagged H).
+    match: ["a", "A", "h", "H"],
+    lit: ["A", "H"],
     label: copy.shortcuts.ar,
     run: () => setHandMode(!useStore.getState().ar.enabled),
   },

@@ -1,7 +1,7 @@
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { mergeMeshes, sampleGeometry } from "./fromModel";
 
-/** Edge jitter in the scene's own units (room.glb is ~12 wide, so ~3x 3.2's 0.012). */
+/** Edge jitter in the scene's own units (desk.glb is ~13 wide, so ~3x 3.2's 0.012). */
 const SCENE_JITTER = 0.035;
 
 /**
@@ -21,7 +21,7 @@ export async function fromScene(
   const out = new Map<string, Float32Array>();
   for (const { node, count } of nodes) {
     const object = gltf.scene.getObjectByName(node);
-    if (!object) throw new Error(`room.glb has no node "${node}"`);
+    if (!object) throw new Error(`desk.glb has no node "${node}"`);
     await pause();
     const geo = mergeMeshes(object);
     const points = new Float32Array(count * 3);

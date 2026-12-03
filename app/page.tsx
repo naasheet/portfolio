@@ -1,4 +1,3 @@
-import { Hand } from "lucide-react";
 import { RoomLinks } from "@/components/home/RoomLinks";
 import { RoomOverlayLoader } from "@/components/home/RoomOverlayLoader";
 import { ChapterLink } from "@/components/nav/ChapterLink";
@@ -23,9 +22,8 @@ const Dot = () => (
 );
 
 /**
- * Home (R.1): only the room. Until R.3 builds the room, it's the intro and the hint row from
- * the Home boards, over the canvas (which still shows the name). Exactly one screen tall, so
- * nothing on Home scrolls. Desktop (md up): status line, "Hi, I'm Nasheet.", two lines, and
+ * Home (R.1, R2.1): the desk is the canvas; this is the intro and the hint row over it.
+ * Exactly one screen tall, so nothing on Home scrolls. Desktop (md up): status line, "Hi, I'm Nasheet.", two lines, and
  * the hint row centred at the bottom. Phone: the eyebrow, "This is my desk." and a chip row
  * to the five pages above the Ask button.
  */
@@ -47,12 +45,13 @@ export default function Home() {
         </h1>
       </section>
 
-      {/* Desktop (Home — particle room, desktop 1440). */}
-      {/* data-room-avoid: the room's hover card keeps clear of it (R.4). */}
+      {/* Desktop (Home v3, R2.1): from lg the intro sits in the gap between the ivy and the */}
+      {/* posters, about (436, 128) at 1440 (30.3% across; the desk scales with the width). */}
+      {/* data-room-avoid: the desk's hover card keeps clear of it (R.4). */}
       <section
         data-room-avoid
         data-intro-fade
-        className="hidden w-fit flex-col gap-4 px-12 pt-[calc(var(--nav-inset-top)+92px)] md:flex"
+        className="hidden w-fit flex-col gap-4 px-12 pt-[calc(var(--nav-inset-top)+92px)] md:flex lg:pt-[calc(var(--nav-inset-top)+108px)] lg:pr-0 lg:pl-[30.3vw]"
       >
         <p className="flex items-center gap-2 text-subhead text-text-secondary">
           <span aria-hidden className="relative inline-flex size-2">
@@ -95,9 +94,9 @@ export default function Home() {
           <Kbd>6</Kbd>
         </span>
         <Dot />
-        <span className="flex items-center gap-2 [&_svg]:size-4">
-          <Hand aria-hidden />
-          {t.hints.hand}
+        <span className="flex items-center gap-2">
+          <Kbd>`</Kbd>
+          {t.hints.keyboard}
         </span>
       </p>
 

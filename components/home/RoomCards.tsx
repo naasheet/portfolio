@@ -11,8 +11,8 @@ import { canvasEnabled } from "@/lib/quality";
 import { openRoomObject } from "./roomActions";
 import { roomInfo } from "./roomInfo";
 
-/** The six things on the desk (Home states board, "No WebGL, or reduced data"), in its order. */
-const CARDS: readonly RoomObjectId[] = ["about", "work", "skills", "arcade", "contact", "music"];
+/** The six devices on the desk (R2.1; the cards themselves are reworked in R2.1 part 2). */
+const CARDS: readonly RoomObjectId[] = ["phone", "laptop", "controller", "speaker", "camera", "lamp"];
 
 const subscribe = () => () => {};
 const card = `glass flex h-full flex-col justify-between gap-4 rounded-card p-4 text-left transition-[border-color] duration-150 ease-out hover:border-text-tertiary md:p-6 ${focusRing}`;
@@ -51,12 +51,12 @@ export function RoomCards() {
             <>
               <span className="flex items-center justify-between text-caption-1 font-mono text-text-tertiary">
                 {info.number}
-                {id === "music" ? <Music aria-hidden className="size-4" /> : null}
+                {id === "speaker" ? <Music aria-hidden className="size-4" /> : null}
               </span>
               <span className="flex flex-col gap-1">
                 <span className="text-headline text-text-primary">{info.name}</span>
                 <span className="text-footnote text-text-secondary">
-                  {id === "music" ? copy.home.room.musicCard : info.line}
+                  {id === "speaker" ? copy.home.room.musicCard : info.line}
                 </span>
               </span>
             </>

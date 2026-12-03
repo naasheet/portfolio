@@ -7,6 +7,7 @@ import { fromText, loadTextFont } from "./fromText";
 import { grid, ring, scatter, sphere } from "./math";
 import { normalize } from "./normalize";
 import { mulberry32, seedFrom } from "./random";
+import { DESK_IMAGES, DESK_TEXT, warmDeskImage } from "./deskTextures";
 import { buildRoom, roomNodeCounts, type Room } from "./room";
 
 /*
@@ -147,6 +148,8 @@ async function compute(
   }
   if (spec.kind === "room") {
     const buffer = await fetchModel(spec.url);
+    // The screens and posters are drawn in SF Pro Display Bold (deskTextures.ts).
+    await loadTextFont(DESK_TEXT);
     // fromScene waits for an idle callback before each node: time only the work.
     let ms = 0;
     let t0 = performance.now();
@@ -158,6 +161,10 @@ async function compute(
       t0 = performance.now();
     };
     const nodes = await fromScene(buffer, roomNodeCounts(), rand, pause);
+    for (const image of DESK_IMAGES) {
+      await pause();
+      warmDeskImage(image);
+    }
     await pause();
     room = buildRoom(nodes, rand);
     cache.set(id + PHONE_SUFFIX, room.phone);

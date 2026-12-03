@@ -11,7 +11,7 @@
 export type ShapeSpec =
   | { kind: "text"; text: string }
   | { kind: "model"; url: string }
-  /** The particle room (R.3): room.glb's nodes plus ambience, screen code and steam. */
+  /** The desk (R2.1): desk.glb's nodes plus the drawn screens and posters and the ambience. */
   | { kind: "room"; url: string }
   | { kind: "sphere" | "grid" | "ring" | "scatter" };
 
@@ -50,7 +50,7 @@ export const chapters = [
     name: "Home",
     subtitle: "Where the particles live",
     // The particle room (R.3); the name shape is still registered as "name".
-    shape: { kind: "room", url: "/models/room.glb" },
+    shape: { kind: "room", url: "/models/desk.glb" },
     mood: { size: 0.9, drift: 0.6, spread: 0.5 }, // tight and slow, so the name stays crisp
   },
   {

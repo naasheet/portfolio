@@ -57,7 +57,7 @@ const MUSIC_TAU = 0.5;
  * on a tall screen); the pointer tilts it up to 3°.
  */
 const ROOM_TILT = {
-  desktop: (25 * Math.PI) / 180,
+  desktop: (14 * Math.PI) / 180,
   phone: (40 * Math.PI) / 180,
 };
 const POINTER_TILT = (3 * Math.PI) / 180;
@@ -65,7 +65,7 @@ const POINTER_TILT = (3 * Math.PI) / 180;
 const PLANT = roomObjects.findIndex((o) => o.id === "plant");
 
 /** The room sits low in the view, under Home's intro (shape units). */
-const ROOM_LIFT = { desktop: 0.05, phone: 0.2 };
+const ROOM_LIFT = { desktop: 0.2, phone: 0.06 };
 
 /**
  * The one Points mesh (CLAUDE.md §9.2): one draw call, a custom ShaderMaterial. On Home (R.3) a
@@ -157,7 +157,6 @@ export function Particles({
           uLamp: { value: 1 - colors.theme },
           uDeskY: { value: 0 },
           uPool: { value: new Vector4() },
-          uSteam: { value: new Vector4(0, 0, 0, 1) },
           // The module array itself: hot.ts's tweens write it, the uniform reads it each draw.
           uHot: { value: liveHot },
           uAnyHot: { value: 0 },
@@ -313,12 +312,6 @@ export function Particles({
       r.poolY,
       r.poolZ,
       r.poolR,
-    );
-    (u.uSteam?.value as Vector4 | undefined)?.set(
-      r.steamX,
-      r.steamY,
-      r.steamZ,
-      r.steamH,
     );
     if (reflection.current) reflection.current.visible = r.room > 0.001;
     if (u.uAnyHot) u.uAnyHot.value = Math.max(...liveHot);

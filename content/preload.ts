@@ -52,8 +52,8 @@ export const preloadManifest: PreloadEntry[] = [
   //   sizes: "(min-width: 1024px) 33vw, 100vw", vw: 0.33, weight: 120 },
 
   // The particle shapes' models (chunk 3.2), so canvas/shapes/registry.ts reads them from cache.
-  // The particle room on Home (R.3); 102 KB gzipped over the wire.
-  { id: "model-room", kind: "url", url: "/models/room.glb", weight: 102 },
+  // The desk on Home (R2.1); 125 KB gzipped over the wire.
+  { id: "model-desk", kind: "url", url: "/models/desk.glb", weight: 125 },
   { id: "model-sphere", kind: "url", url: "/models/sphere.glb", weight: 32 },
   { id: "model-laptop", kind: "url", url: "/models/laptop.glb", weight: 13 },
   { id: "model-rings", kind: "url", url: "/models/rings.glb", weight: 45 },
