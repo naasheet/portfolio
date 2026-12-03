@@ -23,10 +23,7 @@ Content floats on top of it in clean, frosted-glass panels set in iOS-style typo
 
 - **Pages** reshape the particles. The old homepage chapters are separate pages now (phase R),
   each with its own URL and particle shape.
-- **Home is the particle room:** a desk of objects drawn in particles. Each object opens a page
-  (the frame → About, the laptop → Work, the pencils → Skills, the controller → Arcade, the
-  envelope → Contact) or does something in place: the **lamp** switches the theme, the **mug**
-  opens the Now card, the **headphones** open the music, and the **plant** is a secret.
+- **Home is the desk** (see "R2 — the desk" below).
 - **Music** makes the particles breathe and pulse with the track.
 - **Hand (AR)** pushes the particles away like water, and a pinch acts as a click.
 - **Terminal commands** change the scene live (`particles --explode`, `theme light`).
@@ -49,7 +46,7 @@ Non-goals: no OS/desktop metaphor, no whiteboard or kanban board, no iOS-looking
 
 ### Routes
 
-- `/` — Home: the particle room (with its intro text and hint row). Doesn't scroll.
+- `/` — Home: the desk (see R2 below). Doesn't scroll.
 - `/about`, `/work`, `/skills`, `/contact` — one page each (R.1); `/arcade` below. Numbers and
   order (01 Home … 06 Contact) come from `content/chapters.ts`.
 - `/work/[slug]` — case studies (MDX)
@@ -58,6 +55,29 @@ Non-goals: no OS/desktop metaphor, no whiteboard or kanban board, no iOS-looking
 - `/credits` — asset credits generated from the license fields in `content/`
 - `/api/chat`, `/api/scores`, `/api/contact` — server routes
 - `/dev` — component and type specimen page; never linked from the site
+
+---
+
+## R2 — the desk
+
+- Home is Nasheet's real desk in particles (`public/models/desk.glb`). Node names: laptop, phone,
+  camera, controller, speaker, lamp, can, keyboard, mouse, poster1–poster3, plant.
+- Each device opens an interface. Pages render inside `<DeviceShell>`; never add page chrome
+  outside it on desktop.
+  laptop → tictacOS (/work, /work/[slug], /skills, Terminal) · phone → cherryOS (/about, /contact)
+  camera → Tony (photo + Hand mode, overlay) · controller → JoyStation (/arcade) · speaker → Smokify
+  (/music) · lamp → theme
+- Brand rule: copy each brand's layout, type scale, motion and feel. Never use a real logo, icon,
+  wordmark, button symbol, sound or wallpaper. Names: tictacOS Rainier, Files, Orchard, About This
+  Cherry, cherryOS, cherryMessage, Tony ZV-H1, JoyStation, Smokify. No third-party logos on links.
+- Fonts: SF Pro for site chrome, tictacOS and cherryOS · Barlow + Barlow Condensed for Tony · Inter
+  for JoyStation · Figtree for Smokify (next/font).
+- Theme v2 tokens in globals.css (OLED dark #000 / Daylight #F5F4F0). No colours outside tokens
+  except inside device interfaces. The island is always #000.
+- tictacOS and cherryOS follow the theme; Tony, JoyStation and Smokify are always dark.
+- Visitor photos stay in IndexedDB on their device. Never upload them.
+- Env: add GITHUB_TOKEN (and INSTAGRAM_TOKEN if used).
+- Key frames: docs/frames/r2/, named by chunk.
 
 ---
 
