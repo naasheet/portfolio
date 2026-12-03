@@ -121,3 +121,35 @@ Nothing from part 1; see part 2 below.
 
 ### [manual] for Nasheet
 - The icons by eye (the dark cherryOS tile is low-contrast on the dark card), and the lines.
+
+---
+
+## R2.1 follow-up: a static, denser desk (2026-12-03, Nasheet: "remove the hover particle effect,
+keep it static, add more particles, build it like the reference")
+
+The reference is the Home v3 board's idle frame (no separate photo exists in the repo).
+
+### Done
+- **Static on Home** (`particles.vert.glsl`, `Particles.tsx`): no drift, no pointer push or click
+  ripples (mouse or hand), no 3° lean toward the pointer while the desk is shown. Other pages are
+  unchanged.
+- **Hover:** the hot object brightens (colour 1.35x); the rest dim to 35% (the board's number).
+  The 1.25x size pop is gone.
+- **More particles:** `MAX_PARTICLES` 60k → **100k**; tiers high 100k, medium 60k, low 30k
+  (`lib/quality.ts`; CLAUDE.md §6 updated). The ambience went from 25% to 14%, so the objects get
+  86%: object shares are now relative and normalised (`room.ts` `counts()`).
+- **Brighter objects:** desk objects draw 1.15x bigger at 1.3x alpha (clamped), screens and
+  posters 1.05x.
+- **Keyboard** share 0.045 → 0.02 and the mouse 0.01 → 0.006: a faint band, as on the board.
+
+### Checked
+- `typecheck`, `lint`, `test` (156), `build`.
+- Screenshots: 1440 dark idle, laptop hover (others dimmed, nothing moved), 1440 light, 390 dark.
+- **Production at 100k:** idle frames p50 6.1 / p95 6.2 ms, 0 over 20 ms (3 runs). Long tasks after
+  load: ~75–90 ms at load and ~190–200 ms at ~0.6 s, both smaller than the previous commit's
+  baseline (160–175 and 300–430). The desk's longest compute task: 40 ms (dev).
+
+### [manual] for Nasheet
+- 60 fps on the low-end laptop and a mid-range phone: the high tier now draws 100k points twice
+  on Home (the reflection). If a device struggles, the PerformanceMonitor steps it down to 60k /
+  30k; tell me if that kicks in too often.

@@ -58,9 +58,14 @@ export type Room = {
   layout: { desktop: RoomLayout; phone: RoomLayout };
 };
 
+/** The objects' share of all particles: everything the ambience doesn't take. */
+const OBJECTS =
+  1 - Object.values(roomAmbience).reduce((sum, s) => sum + s, 0);
+const SHARE_SUM = roomObjects.reduce((sum, o) => sum + o.share, 0);
+
 /** Points an object gets in all, and how many of them come from the model (not its face). */
 function counts(share: number, faceShare: number) {
-  const total = Math.round(share * MAX_PARTICLES);
+  const total = Math.round((share / SHARE_SUM) * OBJECTS * MAX_PARTICLES);
   const face = Math.round(total * faceShare);
   return { total, face, model: total - face };
 }

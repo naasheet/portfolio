@@ -53,14 +53,13 @@ const BASE_SIZE = 16;
 /** The music's slow smoothing on the canvas (s): a breath, not a flicker (after 8.5). */
 const MUSIC_TAU = 0.5;
 /**
- * The room (R.3): seen from about 25° above the desk (40° on phones, so the three rows separate
- * on a tall screen); the pointer tilts it up to 3°.
+ * The desk (R.3, R2.1): seen from 14° above (40° on phones, so the rows separate on a tall
+ * screen). It no longer leans toward the pointer (R2.1, Nasheet: the desk stays static).
  */
 const ROOM_TILT = {
   desktop: (14 * Math.PI) / 180,
   phone: (40 * Math.PI) / 180,
 };
-const POINTER_TILT = (3 * Math.PI) / 180;
 /** The plant (R.5): its index, whose box anchors the leaf that grows when it's watered. */
 const PLANT = roomObjects.findIndex((o) => o.id === "plant");
 
@@ -239,8 +238,6 @@ export function Particles({
   useEffect(() => {
     void gl.compileAsync(scene, camera).catch(() => {});
   }, [gl, scene, camera, material, reflectMaterial]);
-  // The pointer's tilt of the room, smoothed (rad).
-  const tilt = useRef({ x: 0, y: 0 });
 
   // Uniforms are written through the mesh ref: refs are the place for per-frame mutation.
   const points = useRef<Points<BufferGeometry, ShaderMaterial>>(null);
@@ -267,13 +264,6 @@ export function Particles({
       unsubscribe();
       tween?.kill();
     };
-  }, []);
-  // No pointer lean on touch screens (R.5): there's no hover to follow.
-  const finePointer = useRef(true);
-  useEffect(() => {
-    finePointer.current = window.matchMedia(
-      "(hover: hover) and (pointer: fine)",
-    ).matches;
   }, []);
   // Theme changes tween the particle colours and the clear colour (3.5).
   useEffect(() => {
@@ -337,24 +327,15 @@ export function Particles({
     // Pointer: parts the particles like water (3.4).
     const p = pointer.current?.update(state.camera, delta);
 
-    // The room tilts toward the viewer (25°) and follows the pointer by up to 3°.
-    const half = { x: state.viewport.width / 2, y: state.viewport.height / 2 };
-    const lean = p && finePointer.current;
-    const px = lean && half.x > 0 ? Math.max(-1, Math.min(1, p.x / half.x)) : 0;
-    const py = lean && half.y > 0 ? Math.max(-1, Math.min(1, p.y / half.y)) : 0;
-    const tk = 1 - Math.exp(-Math.max(delta, 0) / 0.4);
-    tilt.current.x += (-py * POINTER_TILT - tilt.current.x) * tk;
-    tilt.current.y += (px * POINTER_TILT - tilt.current.y) * tk;
+    // The desk tilts toward the viewer (14°, 40° on phones), fixed.
     const lift =
       ROOM_LIFT.desktop + (ROOM_LIFT.phone - ROOM_LIFT.desktop) * r.phone;
     const roomTilt =
       ROOM_TILT.desktop + (ROOM_TILT.phone - ROOM_TILT.desktop) * r.phone;
     for (const obj of [mesh, reflection.current]) {
       if (!obj) continue;
-      obj.rotation.y = s * SCROLL_ROTATE_Y + tilt.current.y * r.room;
-      obj.rotation.x =
-        Math.sin(s * Math.PI) * SCROLL_TILT_X +
-        (roomTilt + tilt.current.x) * r.room;
+      obj.rotation.y = s * SCROLL_ROTATE_Y;
+      obj.rotation.x = Math.sin(s * Math.PI) * SCROLL_TILT_X + roomTilt * r.room;
       obj.position.y = s * PARALLAX_Y + lift * r.room + liveMood.placeY;
       obj.position.x = liveMood.placeX;
       obj.scale.setScalar(liveMood.placeScale);

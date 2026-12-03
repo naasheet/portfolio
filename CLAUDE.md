@@ -227,9 +227,9 @@ Put new code in the folder that owns it. Don't create new top-level folders with
 - **First-load JS around 200 KB gzipped** or less on `/`. Check with `@next/bundle-analyzer`.
 - **Largest content visible in under 2.5 s** on a throttled connection.
 - Animate **only `transform` and `opacity`** on DOM elements. Never width, height, top, left or margin.
-- Cap `devicePixelRatio` at 1–1.75 (by tier). Particle count is 20k–60k (by tier; R.3) in **one draw
+- Cap `devicePixelRatio` at 1–1.75 (by tier). Particle count is 30k–100k (by tier; raised in R2.1, Nasheet: the desk wasn't readable) in **one draw
   call**, plus one more on Home only: the room's reflection pass (same geometry, no extra particles).
-- **Quality tiers (3.6, raised in R.3):** high 60k / DPR 1.75, medium 36k / 1.5, low 20k / 1.0, picked from the
+- **Quality tiers (3.6, raised in R.3 and R2.1):** high 100k / DPR 1.75, medium 60k / 1.5, low 30k / 1.0, picked from the
   hardware; drei's `PerformanceMonitor` steps down a tier when frames are slow (draw range and DPR
   only, never up).
 - No main-thread task over 50 ms. Hand detection runs in a worker, capped at about 30 fps.
@@ -378,7 +378,10 @@ Near-black neutral, teal accent, amber for highlights. CSS variables use these n
   of nine per-object highlights.
 - **One premultiplied blend for both themes:** `ONE` / `ONE_MINUS_SRC_ALPHA`; the fragment shader
   writes `rgb × a` and alpha `a × uTheme`. `uFade` (0–1) pulls the particles toward the background.
-- **Quality tiers:** 60k / 36k / 20k points (R.3), by draw range only.
+- **Quality tiers:** 100k / 60k / 30k points (R2.1), by draw range only.
+- **The desk is static (R2.1, Nasheet):** on Home no drift, no pointer push or click ripples (the
+  mouse's and the hand's), no lean toward the pointer. Hover only brightens the object and dims
+  the rest to 35%; nothing grows or moves. Other pages keep the pointer effects.
 - The canvas is **opaque** (`alpha: false`) and clears to the theme's `bg/base` (3.5); `<body>` stays
   on `bg/base` for the first paint and the no-WebGL case.
 - Fallbacks: reduced motion gets a still frame (the settled room on Home); no WebGL or Save-Data
@@ -631,7 +634,7 @@ Carry-over into later chunks:
 - **3.x canvas (from 3.1):**
   - **Changing the shape:** always through `morphTo(mesh, shape, { instant })` in
     `canvas/particles/morph.ts` (never write `aFrom` / `aTo` / `uMorph` directly). Shapes are 60k
-    points (R.3), shuffled, so the draw range's prefix (the tier's 60k / 36k / 20k through the
+    points (100k since R2.1), shuffled, so the draw range's prefix (the tier's 100k / 60k / 30k through the
     `count` prop) always covers the whole shape.
   - **`DELAY_SPAN` (0.4) in `morph.ts` must match `particles.vert.glsl`** (and the smoothstep), or
     the CPU freeze of a running morph won't match what's on screen and particles will pop.

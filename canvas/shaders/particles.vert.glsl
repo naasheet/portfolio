@@ -99,7 +99,9 @@ void main() {
   vec3 grey = mix(vec3(0.86), vec3(0.18), uTheme);
   if (aRoom.z > 0.5) roomColor = aRoom.z < 1.5 ? uColorA : (aRoom.z < 2.5 ? uColorB : grey);
   float lamp = uLamp * uBulb;
-  if (kind == 1) { roomSize = 0.9; roomAlpha = step(aRoom.w, uType + 0.001); }
+  // Objects a little bigger and brighter than other shapes (R2.1: the desk must read clearly).
+  if (kind == 0) { roomSize = 1.15; roomAlpha = 1.3; }
+  else if (kind == 1) { roomSize = 1.05; roomAlpha = 1.3 * step(aRoom.w, uType + 0.001); }
   else if (kind == 3) { roomAlpha = 0.3; roomSize = 0.55; }
   else if (kind == 4) { roomAlpha = 0.7; roomSize = 0.65; }
   else if (kind == 5) { roomAlpha = 0.85 * lamp; roomSize = 0.75; }
@@ -117,13 +119,14 @@ void main() {
   roomAlpha = mix(roomAlpha, 0.3, toDust);
   roomSize = mix(roomSize, 0.55, toDust);
 
-  // Hover / focus (R.4): the hot object grows 1.25x, brightens 1.35x and glows; other objects
-  // fade to 20%, the ambience to 70%.
+  // Hover / focus (R.4, R2.1 Home v3 board): the hot object brightens (colour 1.35x, a little
+  // more alpha); other objects dim to 35%, the ambience to 70%. Nothing moves or grows (R2.1,
+  // Nasheet: the desk stays static).
   if (aRoom.x > -0.5) {
     float hot = uHot[int(floor(aRoom.x + 0.5))];
-    roomSize *= 1.0 + 0.25 * hot;
     roomColor *= 1.0 + 0.35 * hot;
-    roomAlpha = min(1.0, roomAlpha + 0.3 * hot) * mix(1.0, 0.2, uAnyHot * (1.0 - hot));
+    // 0.27 of the objects' 1.3 alpha: the board's 35%.
+    roomAlpha = (roomAlpha + 0.3 * hot) * mix(1.0, 0.27, uAnyHot * (1.0 - hot));
   } else {
     roomAlpha *= mix(1.0, 0.7, uAnyHot);
   }
@@ -141,13 +144,15 @@ void main() {
   sizeScale *= 1.0 + AUDIO_SIZE * uBass * react;
   vColor = mix(vColor, uColorA, AUDIO_TINT * uHigh * react);
 
+  // The desk is static (R2.1, Nasheet): no drift while it's shown.
+  float moving = 1.0 - isRoom;
   pos += vec3(
     snoise(q + vec3(t, 0.0, 0.0)),
     snoise(q + vec3(0.0, t, 3.7)),
     snoise(q + vec3(7.1, 0.0, t))
-  ) * 0.14 * uSpread;
+  ) * 0.14 * uSpread * moving;
   float phase = aRandom.z * 6.2831 + uDriftTime * 0.8;
-  pos += vec3(sin(phase), cos(phase * 1.3), sin(phase * 0.7)) * 0.008 * uSpread;
+  pos += vec3(sin(phase), cos(phase * 1.3), sin(phase * 0.7)) * 0.008 * uSpread * moving;
 
 #ifdef REFLECT
   // Reflection pass (R.3, Home only): the same points flipped about the desk, faint, fading with
@@ -209,7 +214,8 @@ void main() {
   // Swirl: particles either side of the motion turn opposite ways.
   float side = dir.x * vel.y - dir.y * vel.x;
   vec2 tangent = vec2(-dir.y, dir.x);
-  float amount = fall * uPointerStrength;
+  // Not on the desk (R2.1: the cursor no longer pushes the desk's particles; it stays static).
+  float amount = fall * uPointerStrength * moving;
   world.xy += (d * LENS * grain + tangent * side * 0.05) * amount;
   world.z += 0.15 * amount; // a slight bulge toward the camera, for depth
 
@@ -226,7 +232,7 @@ void main() {
     float rdist = max(length(rd), 1e-4);
     float ring = rdist - r.z * 2.0 * depth + wobble * 0.07; // a slightly uneven ring
     float band = exp(-(ring * ring) / 0.05);
-    float amp = r.w * exp(-r.z * 1.8) * smoothstep(0.0, 0.12, r.z);
+    float amp = r.w * exp(-r.z * 1.8) * smoothstep(0.0, 0.12, r.z) * moving;
     rippleOffset += vec3((rd / rdist) * 0.22, 0.15) * band * amp;
     glow += band * amp;
   }
@@ -241,5 +247,5 @@ void main() {
   // Size by depth and pixel ratio (perspective: nearer is bigger).
   gl_PointSize = uSize * aRandom.y * sizeScale * uPixelRatio / -mvPosition.z * (1.0 + glow * 1.2);
 
-  vAlpha = min(1.0, 0.55 + 0.45 * aRandom.y / 1.5 + glow * 0.6) * alphaScale;
+  vAlpha = min(1.0, (0.55 + 0.45 * aRandom.y / 1.5 + glow * 0.6) * alphaScale);
 }

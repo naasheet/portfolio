@@ -1,6 +1,9 @@
-/** Attributes are sized for the maximum (CLAUDE.md §6: 20k–60k, R.3); setDrawRange picks the count. */
-export const MAX_PARTICLES = 60_000;
-export const DEFAULT_PARTICLES = 36_000;
+/**
+ * Attributes are sized for the maximum (CLAUDE.md §6: 30k–100k since R2.1, Nasheet: the desk
+ * wasn't readable at 60k); setDrawRange picks the count.
+ */
+export const MAX_PARTICLES = 100_000;
+export const DEFAULT_PARTICLES = 60_000;
 
 /** A shape: exactly MAX_PARTICLES × 3 floats (x, y, z), shuffled, so any prefix covers it all. */
 export type ShapePoints = Float32Array;

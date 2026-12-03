@@ -17,9 +17,9 @@ export type Tier = {
 };
 
 export const TIERS: Record<TierName, Tier> = {
-  high: { count: 60_000, dpr: 1.75, pointScale: 1 },
-  medium: { count: 36_000, dpr: 1.5, pointScale: 1.1 },
-  low: { count: 20_000, dpr: 1, pointScale: 1.2 },
+  high: { count: 100_000, dpr: 1.75, pointScale: 1 },
+  medium: { count: 60_000, dpr: 1.5, pointScale: 1.1 },
+  low: { count: 30_000, dpr: 1, pointScale: 1.2 },
 };
 
 /**

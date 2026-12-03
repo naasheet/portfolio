@@ -280,7 +280,8 @@ export const roomObjects: readonly RoomObject[] = [
     where: "Terminal",
     opens: { kind: "terminal" },
     keys: ["`"],
-    share: 0.045,
+    // Faint on the board: a low band in front of the laptop, never brighter than the devices.
+    share: 0.02,
     phone: null,
   },
   {
@@ -294,7 +295,7 @@ export const roomObjects: readonly RoomObject[] = [
     where: null,
     opens: { kind: "none" },
     keys: [],
-    share: 0.01,
+    share: 0.006,
     phone: null,
   },
   {
@@ -359,15 +360,16 @@ export const roomObjects: readonly RoomObject[] = [
 ];
 
 /**
- * Everything that isn't an object: 25% of the particles (desk dust, the bright front edge,
- * the lamp's light pool and cone, floating motes). Shares are of all the particles.
+ * Everything that isn't an object: 14% of the particles (desk dust, the bright front edge, the
+ * lamp's light pool and cone, floating motes). Shares are of all the particles. The objects'
+ * shares above are relative: they're scaled to fill the other 86% (canvas/shapes/room.ts).
  */
 export const roomAmbience = {
-  dust: 0.15,
-  edge: 0.025,
-  pool: 0.045,
-  cone: 0.02,
-  motes: 0.01,
+  dust: 0.07,
+  edge: 0.02,
+  pool: 0.03,
+  cone: 0.015,
+  motes: 0.005,
 } as const;
 
 /** Model-space geometry the ambience is built around. */
