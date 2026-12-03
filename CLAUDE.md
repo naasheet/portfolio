@@ -76,7 +76,11 @@ island, overlays) is frosted glass set in SF Pro.
 - tictacOS and cherryOS follow the theme; Tony, JoyStation and Smokify are always dark.
 - Visitor photos stay in IndexedDB on their device. Never upload them.
 - Env: add GITHUB_TOKEN (and INSTAGRAM_TOKEN if used).
-- Key frames: docs/frames/r2/, named by chunk.
+- Key frames: `stuff/reference/r2/` (gitignored, like every reference board), named by chunk
+  (`R2.1-R2.7_home_01.png` …). Progress per chunk: `docs/r2-progress.md`.
+- The cherry mark is Nasheet's own design: `stuff/CherryOS-Icon/` (the macOS tile is tictacOS's
+  icon, the iOS dark / light / tinted tiles are cherryOS's; `CherryOS-mark-*.svg` is the bare
+  mark). Copy what a chunk uses into `public/`. Every other app icon is drawn for the site.
 
 ---
 
@@ -178,7 +182,7 @@ content/                # profile, socials, projects, skills, music, chapters, c
 supabase/migrations/    # 001_contact.sql, 002_chat.sql, 003_scores.sql
 scripts/                # analyze, check-content, chat-eval, copy-mediapipe-wasm (8.2, postinstall), compress-media
 types/                  # ambient declarations (glsl.d.ts: `*.glsl` imports as strings)
-docs/                   # motion-audit.md, deploy.md, frames/r2/ (R2 key frames, named by chunk)
+docs/                   # motion-audit.md, deploy.md, r2-progress.md (R2 frames: stuff/reference/r2/)
 public/                 # fonts/, models/, audio/, sfx/, mediapipe/
 ```
 
@@ -299,7 +303,7 @@ Put new code in the folder that owns it. Don't create new top-level folders with
 - **Copy:** short, first person, a little funny. Labels say what happens. Every string lives
   in `content/copy.ts` or another `content/` file, never hardcoded in a component.
 - **UI chunks:** match the attached design PNG (exported from the Key Frames canvas or Figma). If none is attached, ask for it before building.
-  R2 frames live in `docs/frames/r2/`, named by chunk.
+  R2 frames live in `stuff/reference/r2/`, named by chunk.
 
 ### Palette (B — Signal Teal)
 
