@@ -34,6 +34,9 @@ import {
 } from "./windows";
 import { setFilesView } from "./filesState";
 import { Notifications } from "./Notifications";
+import { PhoneShell } from "./PhoneShell";
+import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
+
 import { notify } from "./noteStore";
 import { SETTINGS_SIDEBAR, SettingsApp, SettingsToolbar } from "./SettingsApp";
 import { Spotlight } from "./Spotlight";
@@ -41,6 +44,9 @@ import { tracks } from "@/content/music";
 import { getIsland, subscribeIsland } from "@/lib/island";
 import { TICTAC_OPEN_EVENT } from "@/lib/shortcuts";
 import "./tictacos.css";
+
+/** Phones: below md (48rem), the same breakpoint as the desk's phone layout. */
+const PHONE_QUERY = "(max-width: 47.99rem)";
 
 const ORDER: TictacAppId[] = [
   "files",
@@ -81,6 +87,8 @@ export function Desktop() {
   const [booting, setBooting] = useState(false);
   const [asleep, setAsleep] = useState(false);
   const [spotlight, setSpotlight] = useState(false);
+  // Which layout mounts the apps (the chrome is split by CSS, so neither flashes before this runs).
+  const phone = useMediaQuery(PHONE_QUERY);
 
   // The desktop's size, for window frames (and zoom).
   useEffect(() => {
@@ -206,36 +214,48 @@ export function Desktop() {
   return (
     <div className="tictac-desktop tictac-tokens fixed inset-0 overflow-hidden select-none">
       <div aria-hidden className="tictac-wallpaper" />
-      {/* The login and boot screens stand alone, as on the real thing: no bar, no dock. */}
-      {login || booting ? null : (
-        <MenuBar
-          front={front}
-          windows={windows}
-          openApp={(id) => openApp(router, id)}
-          onSleep={() => setAsleep(true)}
-          onRestart={restart}
-          onSpotlight={() => setSpotlight(true)}
-        />
-      )}
+      {/* From 768 px: the desktop. The login and boot screens stand alone (no bar, no dock). */}
+      <div className="absolute inset-0 max-md:hidden">
+        {login || booting ? null : (
+          <MenuBar
+            front={front}
+            windows={windows}
+            openApp={(id) => openApp(router, id)}
+            onSleep={() => setAsleep(true)}
+            onRestart={restart}
+            onSpotlight={() => setSpotlight(true)}
+          />
+        )}
 
-      <div ref={area} className="absolute inset-0">
-        {desk ? (
-          <AnimatePresence>
-            {ORDER.filter((id) => windows[id].state !== "closed").map((id) => (
-              <AppWindow
-                key={id}
-                id={id}
-                desk={desk}
-                area={area}
-                focused={front === id}
-                layer={ranks[id]}
-              />
-            ))}
-          </AnimatePresence>
-        ) : null}
+        <div ref={area} className="absolute inset-0">
+          {desk && !phone ? (
+            <AnimatePresence>
+              {ORDER.filter((id) => windows[id].state !== "closed").map(
+                (id) => (
+                  <AppWindow
+                    key={id}
+                    id={id}
+                    desk={desk}
+                    area={area}
+                    focused={front === id}
+                    layer={ranks[id]}
+                  />
+                ),
+              )}
+            </AnimatePresence>
+          ) : null}
+        </div>
+
+        {login || booting ? null : <Dock windows={windows} />}
       </div>
 
-      {login || booting ? null : <Dock windows={windows} />}
+      {/* Below 768 px: the phone layout (board: "Phone 390"). Apps mount in one layout only. */}
+      <div className="absolute inset-0 md:hidden">
+        {login || booting ? null : (
+          <PhoneShell windows={windows} front={front} live={phone} />
+        )}
+      </div>
+
       {login || booting ? null : <Notifications />}
       {spotlight && !login && !booting ? (
         <Spotlight onClose={() => setSpotlight(false)} />

@@ -157,7 +157,8 @@ export function SettingsApp({ pane }: { pane: SettingsPane }) {
   );
 }
 
-function Storage() {
+/** The Storage pane on its own (the phone layout shows only this). */
+export function Storage() {
   const first = profile.name.split(" ")[0] ?? profile.name;
   return (
     <div className="flex flex-col gap-4">

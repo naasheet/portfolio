@@ -689,3 +689,68 @@ Frames: `R2.3_tictacOS_03` (About This Cherry, Storage, Terminal, Spotlight) and
   macOS keeps ⌘ Space for its own Spotlight unless you change it; Ctrl + Space and the menu bar's
   search icon always work).
 - The notification copy (`content/tictacos.ts` › notifications).
+
+---
+
+## R2.3 cherry tictacOS (laptop) — part 4 of 4: phone, light pass, fallback, frame check (2026-12-05) · **R2.3 done**
+
+Frames: `R2.3_tictacOS_05` (Phone 390, Motion and feel) and the whole board for the final check.
+
+### Done
+- **Phone layout** (`PhoneShell.tsx`, `FilesPhone.tsx`), below 768 px. No desktop: a status row (the
+  cherry, which puts the laptop down; the app's name; battery and the time where I am), one window
+  at a time (full width, 14 px corners, traffic lights: close and minimise; it springs in from
+  below), and the dock at the bottom with five apps (Files, Orchard, Terminal, About This Cherry,
+  Smokify) with running dots. Files is a list (large tile, title, kind, chevron); a tap opens the
+  case study in Orchard full-screen, whose case study lays out for the phone by itself (part 2's
+  container queries). About This Cherry as is, System Settings as Storage only, the Terminal as is.
+- **Window stack:** swipe up from the dock (or tap the grabber above it) shows the open windows as
+  cards stepping down the screen (light previews, so no app mounts twice), with the board's hint
+  "Swipe a window up to close · tap the cherry to go back to the desk". Swipe a card up to close
+  that window; tap one to go back to it; tap around it or Esc to leave.
+- **One app tree:** the desktop and phone chrome are split by CSS (no flash before hydration); the
+  apps mount only in the layout the media query picks. The shell's generic device bar is hidden
+  on the laptop at every size (the menu bar / the status row's cherry replace it).
+- **No more hidden duplicate:** the route's own page (`PageFallback.tsx`) is rendered into the server
+  HTML for search engines and no-JS visitors (shown only under `scripting: none`, where the desktop
+  hides), then dropped right after hydration. The laptop's layout no longer keeps the old pages
+  mounted on phones or desktop.
+- **Light theme pass:** the menus, System Settings, Quick Look, Spotlight, notifications and the
+  phone layout checked in Daylight; all read with the tictacOS light tokens (no changes needed).
+
+### Frame check (R2.3's Done when: "the TictacOS board's desktop, windows, menu and phone frames match")
+- **Desktop** (board: "Desktop — Files is Work"): menu bar (cherry, bold app name, File … Help,
+  now playing, battery, Wi-Fi, Spotlight, Control Centre, clock), the wallpaper, the Files window
+  (sidebar, toolbar, document grid, footer), the dock with the divider, the cherry and Trash. ✓
+- **Windows:** Quick Look ✓, Orchard with the case study and the real route ✓, About This Cherry ✓,
+  Storage ✓, Terminal ✓, Spotlight ✓, notifications ✓, dock magnification and labels ✓.
+- **Menu** (board: "The cherry menu"): About This Cherry, System Settings…, Recent Items ▸, Force
+  Quit…, Sleep, Restart…, Put the laptop down (Esc) ✓.
+- **Phone** (board: "Files on a phone", "Window stack") ✓.
+- **Motion and feel:** windows from 94% on the spring (420 / 32), close 180 ms, inactive lights grey,
+  minimise genie 420 ms, dock magnification with a cosine falloff and the double bounce, menus with
+  a 120 ms fade and #2E7CF6, materials blur(30–40) saturate(1.6), #1E1E20 windows with a 0.5 px edge,
+  original marks and icons ✓.
+- **Where it differs from the board, on purpose:** real content instead of the board's placeholder
+  projects (4 projects, 1 case study; tags are the real domains); Storage is labelled "Skills per
+  area" until there's a real time split (TODO(content)); Recent Items in the cherry menu stays
+  disabled (Recents lives in Files); System Settings' search field is decorative; the login's
+  Guest login happens by itself (no password field).
+
+### Checked (production build, headless Chromium)
+- `typecheck`, `lint`, `test` (181), `build`; no page or console errors.
+- **390 × 844:** `/work` shows Files as the only window, no route-page duplicate in the DOM, no
+  sideways scroll, no device bar (screenshot, matches "Files on a phone"). A tap on Eco Waste
+  Analyzer → Orchard full-screen on `/work/eco-waste-analyzer` (screenshot). The dock's Terminal,
+  then a swipe up from the dock → the stack with Files, Orchard, Terminal (screenshot, matches
+  "Window stack"); swiping Files' card up closed it; tapping Terminal's card → Terminal in front.
+  The cherry → `/`.
+- **Light:** desktop with Settings and a menu, Quick Look, Spotlight, phone (screenshots).
+- **No JavaScript:** `/work` shows the Work page, `/work/eco-waste-analyzer` the case study; the
+  desktop is hidden.
+- First-load JS on `/`: **216.8 KB** (unchanged).
+
+### [manual] for Nasheet
+- The phone layout on a real phone: the swipe up from the dock (iOS Safari's own bottom gesture
+  sits right there: the grabber button is the reliable way), the safe areas, the window spring.
+- The whole of tictacOS by hand on your laptop (it's built to feel like macOS: tell me what feels off).

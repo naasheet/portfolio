@@ -624,7 +624,10 @@ by slug) scrolling in its window (`ScrollRootContext`); the case study's breakpo
 queries; the résumé PDF in Orchard. **Part 3 is done:** System Settings with Storage (skills per area,
 TODO for the real time split), Spotlight (Ctrl / ⌘ Space), notifications (Smokify and the island's
 alerts while the laptop is open), and ` opens the tictacOS Terminal inside the laptop and from the
-desk (the drawer elsewhere). Next: R2.3 part 4 (phone layout, light pass, frame check). Per-chunk notes: `docs/r2-progress.md`. First-load JS on `/`: 216.8 KB after R2.3
+desk (the drawer elsewhere). **R2.3 is done** (part 4, 2026-12-05): the phone layout (status
+row, one window, five-app dock, swipe-up window stack), the route page rendered only for the server
+HTML / no-JS (`PageFallback`, dropped after hydration), the light pass and the frame check. Next in
+R2: R2.4 (cherryOS). Per-chunk notes: `docs/r2-progress.md`. First-load JS on `/`: 216.8 KB after R2.3
 part 1 (214.7 after R2.1). **React 19 holds a Suspense reveal ~300 ms:** anything lazy that must start
 with a canvas move is loaded by hand and rendered directly (CameraSlot), not with next/dynamic. **No CSS Modules here:** the Turbopack rule makes every `*.css`
 global; device styles are prefixed global files (`tictacos/tictacos.css`, `cherryos/cherryos.css`).

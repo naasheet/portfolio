@@ -164,8 +164,9 @@ export function DeviceShell({
         <div
           className={cn(
             "device-bar pointer-events-none fixed inset-x-0 top-0 z-10 flex items-center justify-between gap-4",
-            // tictacOS's menu bar replaces it (its cherry menu: "Put the laptop down", Esc).
-            device === "laptop" && "md:hidden",
+            // tictacOS has its own way back: the cherry menu's "Put the laptop down" (Esc) on the
+            // desktop, the cherry in the status row on phones.
+            device === "laptop" && "hidden",
           )}
         >
           <p className="glass pointer-events-auto flex h-11 min-w-0 items-center gap-2 rounded-chip pr-4 pl-1.5 lg:h-12">

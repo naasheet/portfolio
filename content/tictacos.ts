@@ -213,6 +213,16 @@ export const tictacCopy = {
       caseStudy ? "Case study · Projects" : "Side project · Projects",
     skillKind: (area: string) => `${area} · Skills`,
   },
+  /** The phone layout (board: "Phone 390"): one window at a time, the dock, the window stack. */
+  phone: {
+    backToDesk: "Put the laptop down and go back to the desk",
+    showWindows: "Show open windows",
+    stack: "Open windows",
+    stackHint: "Swipe a window up to close · tap the cherry to go back to the desk",
+    closeStack: "Back to the window",
+    empty: "Nothing open. Pick an app from the dock.",
+    openRow: (title: string) => `Open ${title}`,
+  },
   /** Notifications (board: "Notifications"): top right, out after 5 s. */
   notifications: {
     label: "Notifications",

@@ -478,3 +478,16 @@
     animation: none;
   }
 }
+
+/* The route's own page (PageFallback): only without JavaScript, where the desktop can't run. */
+[data-page-fallback] {
+  display: none;
+}
+@media (scripting: none) {
+  [data-page-fallback] {
+    display: block;
+  }
+  .tictac-desktop {
+    display: none;
+  }
+}
