@@ -405,3 +405,10 @@ export const roomTabOrder: readonly RoomObjectId[] = [
  * Not Tony: Hand mode needs a laptop.
  */
 export const roomChips: readonly RoomObjectId[] = ["phone", "laptop", "controller", "speaker"];
+
+/** An object's drawn face, width over height (R2.2: the laptop screen the DOM bezel matches). */
+export function faceAspect(id: RoomObjectId): number {
+  const at = roomObjects.find((o) => o.id === id)?.face?.at;
+  if (!at) return 16 / 10;
+  return Math.hypot(...at.right) / Math.hypot(...at.up);
+}

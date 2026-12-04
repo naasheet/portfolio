@@ -48,6 +48,15 @@ export type RoomLayout = {
   boxes: Float32Array;
   /** The lamp's bulb, shape units: where the theme reveal starts. */
   bulb: [number, number, number];
+  /**
+   * The laptop's screen face (R2.2, the dolly's target), shape units: its centre and its right
+   * and up edges (full length). Null on the phone layout (phones don't dolly).
+   */
+  screen: {
+    centre: [number, number, number];
+    right: [number, number, number];
+    up: [number, number, number];
+  } | null;
 };
 
 export type Room = {
@@ -85,6 +94,23 @@ const onFace = (f: Face, u: number, v: number, lift: number): Vec3 => [
   f.origin[1] + f.right[1] * u + f.up[1] * v + f.normal[1] * lift,
   f.origin[2] + f.right[2] * u + f.up[2] * v + f.normal[2] * lift,
 ];
+
+/** The laptop's screen face through a layout's fit (R2.2: where the dolly ends). */
+function laptopScreen(fit: {
+  map: (p: Vec3) => [number, number, number];
+  scale: number;
+}): RoomLayout["screen"] {
+  const at = roomObjects.find((o) => o.id === "laptop")?.face?.at;
+  if (!at) return null;
+  const mid = (a: 0 | 1 | 2) => at.origin[a] + at.right[a] / 2 + at.up[a] / 2;
+  const centre: Vec3 = [mid(0), mid(1), mid(2)];
+  const scaled = (v: readonly [number, number, number]): [number, number, number] => [
+    v[0] * fit.scale,
+    v[1] * fit.scale,
+    v[2] * fit.scale,
+  ];
+  return { centre: fit.map(centre), right: scaled(at.right), up: scaled(at.up) };
+}
 
 export function buildRoom(nodes: Map<string, Float32Array>, rand: () => number): Room {
   const n = MAX_PARTICLES;
@@ -275,12 +301,14 @@ export function buildRoom(nodes: Map<string, Float32Array>, rand: () => number):
       pool: [dPool[0], dPool[1], dPool[2], pool.radius * d.scale] as RoomLayout["pool"],
       boxes: boxesOf(desk, () => false),
       bulb: d.map(g.bulb),
+      screen: laptopScreen(d),
     },
     phone: {
       deskY: ph.map([0, 0, 0])[1],
       pool: [pPool[0], pPool[1], pPool[2], pool.radius * lampScale * ph.scale] as RoomLayout["pool"],
       boxes: boxesOf(phone, (o) => roomObjects[o]?.phone === null),
       bulb: ph.map(phoneBulb),
+      screen: null,
     },
   };
 

@@ -11,6 +11,7 @@ import { CursorSpecimen } from "@/components/dev/CursorSpecimen";
 import { ColorSwatches } from "@/components/dev/ColorSwatches";
 import { ContactSpecimen } from "@/components/dev/ContactSpecimen";
 import { DevSection } from "@/components/dev/DevSection";
+import { DeviceSpecimen } from "@/components/dev/DeviceSpecimen";
 import { IconButtonSpecimen } from "@/components/dev/IconButtonSpecimen";
 import { IslandSpecimen } from "@/components/dev/IslandSpecimen";
 import { KbdTooltipDividerSpecimen } from "@/components/dev/KbdTooltipDividerSpecimen";
@@ -249,6 +250,14 @@ export default function DevPage() {
         note="8.1: the camera explainer (opened through ar.explainerOpen, as the Hand switch does), the gesture drawings, and the camera preview on a test pattern instead of the webcam (drag it; it springs to the nearest corner). The real flow is the Hand switch or A; Forget clears the remembered permission so the explainer shows again."
       >
         <ARSpecimen />
+      </DevSection>
+
+      <DevSection
+        id="devices"
+        title="Devices"
+        note="R2.2: opening a device from the desk plays its move (laptop: dolly, bezel, boot on the first visit; phone: lift and fly; under 768 px: grow). The boot is remembered per browser."
+      >
+        <DeviceSpecimen />
       </DevSection>
 
       <DevSection

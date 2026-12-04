@@ -44,6 +44,12 @@ uniform float uPlant;            // the plant's object id
 // R.6 intro: the screens type in row by row, the lamp's bulb flickers on.
 uniform float uType;             // 0 -> 1: screen rows with aRoom.w above it are hidden
 uniform float uBulb;             // 0 -> 1, times uLamp
+// R2.2: opening a device from the desk. uDeviceObj: its object id (-1 none). uDolly 0 -> 1: the
+// camera moves into the laptop's screen (the device stays crisp, the rest goes out of focus).
+// uLift 0 -> 1: the device's own particles fade out while its DOM twin lifts off (the phone).
+uniform float uDeviceObj;
+uniform float uDolly;
+uniform float uLift;
 
 attribute vec3 aFrom;
 attribute vec3 aTo;
@@ -129,6 +135,17 @@ void main() {
     roomAlpha = (roomAlpha + 0.3 * hot) * mix(1.0, 0.27, uAnyHot * (1.0 - hot));
   } else {
     roomAlpha *= mix(1.0, 0.7, uAnyHot);
+  }
+
+  // Opening a device (R2.2). The dolly's depth of field: the device's points shrink back toward
+  // their resting size as the camera nears them (so the screen stays sharp), everything else
+  // grows and fades like an out-of-focus background. The lift hides the device's points.
+  if (aRoom.x > -0.5 && abs(aRoom.x - uDeviceObj) < 0.5) {
+    roomSize *= mix(1.0, 0.4, uDolly);
+    roomAlpha *= 1.0 - uLift;
+  } else {
+    roomSize *= 1.0 + 1.6 * uDolly;
+    roomAlpha *= 1.0 - 0.8 * uDolly;
   }
 
   vColor = mix(color, roomColor, isRoom);
@@ -246,6 +263,10 @@ void main() {
 
   // Size by depth and pixel ratio (perspective: nearer is bigger).
   gl_PointSize = uSize * aRandom.y * sizeScale * uPixelRatio / -mvPosition.z * (1.0 + glow * 1.2);
+  // R2.2: the dolly brings the camera close to the desk; nothing balloons past this, and points
+  // right at the lens fade out instead of filling the view.
+  gl_PointSize = min(gl_PointSize, 72.0 * uPixelRatio);
 
   vAlpha = min(1.0, (0.55 + 0.45 * aRandom.y / 1.5 + glow * 0.6) * alphaScale);
+  vAlpha *= smoothstep(0.08, 0.45, -mvPosition.z);
 }

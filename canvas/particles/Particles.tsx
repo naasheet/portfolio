@@ -8,6 +8,7 @@ import {
   CustomBlending,
   OneFactor,
   OneMinusSrcAlphaFactor,
+  type PerspectiveCamera,
   type Points,
   ShaderMaterial,
   Sphere,
@@ -20,7 +21,8 @@ import fragmentShader from "../shaders/particles.frag.glsl";
 import vertex from "../shaders/particles.vert.glsl";
 import { DEFAULT_PARTICLES, MAX_PARTICLES } from "../shapes/constants";
 import { readCanvasColors, watchTheme } from "./colors";
-import { liveMood, liveRoom } from "./mood";
+import { applyDolly } from "./dolly";
+import { liveDevice, liveMood, liveRoom } from "./mood";
 import {
   POINTER_RADIUS,
   RIPPLE_SLOTS,
@@ -167,6 +169,9 @@ export function Particles({
           uPlant: { value: PLANT },
           uType: { value: 1 },
           uBulb: { value: 1 },
+          uDeviceObj: { value: -1 },
+          uDolly: { value: 0 },
+          uLift: { value: 0 },
         },
       }),
     [colors],
@@ -344,6 +349,18 @@ export function Particles({
 
     // R.4: where each object is on screen, for the DOM's hit test, tags and hover card.
     const layout = getRoom()?.layout[r.phone > 0.5 ? "phone" : "desktop"];
+    // R2.2: opening a device from the desk (RouteMorph tweens liveDevice). The dolly moves the
+    // camera into the laptop's screen; it's before the hit areas, so they project through it.
+    const dv = liveDevice;
+    if (u.uDeviceObj) u.uDeviceObj.value = dv.object;
+    if (u.uDolly) u.uDolly.value = dv.dolly * r.room;
+    if (u.uLift) u.uLift.value = dv.lift * r.room;
+    applyDolly(
+      state.camera as PerspectiveCamera,
+      mesh,
+      layout?.screen ?? null,
+      dv.dolly * r.room,
+    );
     // R.5: the leaf grows from the plant's box (centre x / z, base y, height).
     if (u.uLeaf) u.uLeaf.value = leaf.current.v;
     if (layout) {

@@ -139,6 +139,13 @@ export type UiSlice = {
   /** Ask the Contact page to open its message sheet (6.4, `sudo hire-me`); it clears the flag. */
   contactSheetOpen: boolean;
   /**
+   * An open device covers the whole canvas with an opaque screen (R2.2 part 2: the laptop after
+   * its bezel, the expanded phone, a phone-width grow). The canvas stops drawing while it's true
+   * (the desk is static, so nothing is lost). Written only by DeviceShell.
+   */
+  canvasCovered: boolean;
+  setCanvasCovered: (covered: boolean) => void;
+  /**
    * Home's intro (R.6): "pending" until the gate starts leaving, "play" while the name forms and
    * assembles into the room, "done" once it has settled (or was skipped). lib/motion/intro.ts.
    */
@@ -329,6 +336,7 @@ export const useStore = create<StoreState>()(
         menuOpen: false,
         queueOpen: false,
         contactSheetOpen: false,
+        canvasCovered: false,
         intro: "pending",
         setIntro: (intro) => {
           if (get().ui.intro !== intro) patch("ui", { intro });
@@ -352,6 +360,10 @@ export const useStore = create<StoreState>()(
         setQueueOpen: (queueOpen) => patch("ui", { queueOpen }),
         setContactSheetOpen: (contactSheetOpen) =>
           patch("ui", { contactSheetOpen }),
+        setCanvasCovered: (canvasCovered) => {
+          if (get().ui.canvasCovered !== canvasCovered)
+            patch("ui", { canvasCovered });
+        },
       },
 
       particles: {

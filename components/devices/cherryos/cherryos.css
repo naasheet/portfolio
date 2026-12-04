@@ -1,0 +1,87 @@
+/*
+ * cherryOS's own colours and type (R2: device interfaces keep their tokens, defined once in their
+ * folder; plain global CSS with a `cherry-` prefix: the Turbopack rule sends every .css through
+ * Tailwind as global CSS, so CSS Modules aren't available here). R2.2 uses the phone's hardware
+ * (the frame, the Dynamic Island) and a plain lock screen; R2.4 brings the wallpaper, widgets
+ * and screens.
+ */
+.cherry-tokens {
+  --cherry-frame: #1d1f20;
+  --cherry-frame-rim: #3a3d3f;
+  --cherry-island: #000000;
+  --cherry-wall-top: #5c0b1d;
+  --cherry-wall-bottom: #0c0204;
+  --cherry-ink: #ffffff;
+  --cherry-ink-soft: rgba(255, 255, 255, 0.85);
+  /* The lock screen's type (the 17 Pro's lock clock and date at 402 pt). */
+  --cherry-lock-time: 96px;
+  --cherry-lock-date: 20px;
+}
+
+/* 402 × 874 screen in a 12 px frame: 426 × 898. The shell scales and moves it. */
+.cherry-phone {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: 426px;
+  height: 898px;
+  margin: -449px 0 0 -213px;
+  padding: 12px;
+  border-radius: 66px;
+  background: var(--cherry-frame);
+  box-shadow:
+    0 0 0 1px var(--cherry-frame-rim),
+    0 40px 120px rgba(0, 0, 0, 0.6);
+  will-change: transform, opacity;
+}
+
+.cherry-screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 54px;
+  background: #000;
+}
+
+.cherry-island {
+  position: absolute;
+  z-index: 1;
+  top: 11px;
+  left: 50%;
+  width: 126px;
+  height: 37px;
+  margin-left: -63px;
+  border-radius: 20px;
+  background: var(--cherry-island);
+}
+
+.cherry-lock {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 72px;
+  background: linear-gradient(
+    180deg,
+    var(--cherry-wall-top) 0%,
+    var(--cherry-wall-bottom) 75%
+  );
+  color: var(--cherry-ink);
+  font-family: var(--font-sf-display), -apple-system, system-ui, sans-serif;
+}
+
+.cherry-date {
+  font-size: var(--cherry-lock-date);
+  font-weight: 600;
+  color: var(--cherry-ink-soft);
+}
+
+.cherry-time {
+  font-size: var(--cherry-lock-time);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}

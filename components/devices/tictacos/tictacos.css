@@ -1,0 +1,55 @@
+/*
+ * tictacOS's own colours (R2: device interfaces keep their tokens, defined once in their
+ * folder; plain global CSS with a `tictac-` prefix: the Turbopack rule sends every .css through
+ * Tailwind as global CSS, so CSS Modules aren't available here).
+ * R2.2 uses the laptop's hardware: the bezel around the screen and the boot screen.
+ */
+.tictac-tokens {
+  --tictac-bezel: #0b0d0d;
+  --tictac-bezel-rim: #262b2a;
+  --tictac-screen: #000000;
+  --tictac-boot-ink: #ffffff;
+  --tictac-boot-track: rgba(255, 255, 255, 0.18);
+}
+
+/* The bezel: the screen (black) inside a thin dark frame; sized and scaled by the shell. */
+.tictac-bezel {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  box-sizing: content-box;
+  background: var(--tictac-screen);
+  border: var(--bezel-width, 16px) solid var(--tictac-bezel);
+  border-radius: var(--bezel-radius, 24px);
+  box-shadow: 0 0 0 1px var(--tictac-bezel-rim);
+  will-change: transform, opacity;
+}
+
+.tictac-boot {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 48px;
+  background: var(--tictac-screen);
+  color: var(--tictac-boot-ink);
+}
+
+.tictac-track {
+  width: 160px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--tictac-boot-track);
+  overflow: hidden;
+}
+
+.tictac-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--tictac-boot-ink);
+  transform: scaleX(0);
+  transform-origin: left center;
+}

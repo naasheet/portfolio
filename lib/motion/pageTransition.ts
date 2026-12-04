@@ -7,6 +7,7 @@
  * synchronously before any popstate listener of ours runs.) So every in-site navigation must
  * go through TransitionLink or navigate(), never a bare next/link or router.push.
  */
+import { deviceAt } from "@/content/devices";
 import { rememberScroll, setScrollPath } from "./scrollMemory";
 
 export const PAGE_EXIT_MS = 300;
@@ -98,18 +99,39 @@ export function takeSharedNav(): boolean {
  */
 let homeEntry: string | null = null;
 
+/**
+ * R2.2 part 2: the push now in flight opens a device from the desk (with motion allowed). The new
+ * page's DeviceShell plays its open move instead of the template's enter fade: the shell peeks at
+ * this in its layout effect, and the template (whose layout effect runs after its children's)
+ * takes it and skips its own enter.
+ */
+let deskOpen = false;
+
+export function peekDeskOpen(): boolean {
+  return deskOpen;
+}
+
+export function takeDeskOpen(): boolean {
+  const was = deskOpen;
+  deskOpen = false;
+  return was;
+}
+
 /** True when `path` was pushed straight from the desk. */
 export function cameFromHome(path: string): boolean {
   return homeEntry === path;
 }
 
-/** The exit, then Back (R2.2: closing a device the desk opened). Reduced motion: Back at once. */
-export function leaveBack(): void {
+/**
+ * The exit, then Back (R2.2: closing a device the desk opened). `immediate` (the shell already
+ * played its own close) or reduced motion: Back at once.
+ */
+export function leaveBack({ immediate = false }: { immediate?: boolean } = {}): void {
   if (leaving) return;
   rememberScroll(window.location.pathname, window.scrollY);
   setScrollPath(window.location.pathname);
   homeEntry = null;
-  if (prefersReducedMotion()) {
+  if (immediate || prefersReducedMotion()) {
     window.history.back();
     return;
   }
@@ -126,10 +148,14 @@ export function navigate(
   }: { immediate?: boolean; shared?: boolean } = {},
 ): void {
   if (leaving) return;
-  homeEntry =
-    window.location.pathname === "/"
-      ? new URL(href, window.location.href).pathname
-      : null;
+  const target = new URL(href, window.location.href);
+  const fromHome = window.location.pathname === "/";
+  homeEntry = fromHome ? target.pathname : null;
+  // From the desk into a device: push at once; the shell's open move is the transition.
+  if (fromHome && deviceAt(target.pathname) && !prefersReducedMotion()) {
+    deskOpen = true;
+    immediate = true;
+  }
   rememberScroll(window.location.pathname, window.scrollY);
   // Until the next page takes over, nothing files positions (the exit doesn't scroll).
   setScrollPath(window.location.pathname);

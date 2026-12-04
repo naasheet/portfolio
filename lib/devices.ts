@@ -28,13 +28,41 @@ export function openDevice(
 }
 
 /**
- * Put the open device down: Back when the desk pushed this very page (so history stays desk →
- * device and Forward reopens it where it was), else a push to the desk (a direct load, or deeper
- * inside the device). Returns false when no device is open.
+ * The open shell's close move (R2.2 part 2): it plays the reverse and resolves when it's done.
+ * Registered by DeviceShell while it's mounted and motion is allowed.
+ */
+type Closer = () => Promise<void>;
+let closer: Closer | null = null;
+let closing = false;
+
+export function setDeviceCloser(next: Closer | null): void {
+  closer = next;
+}
+
+/**
+ * Put the open device down: the shell's reverse first (if it has one), then Back when the desk
+ * pushed this very page (so history stays desk → device and Forward reopens it where it was), else
+ * a push to the desk (a direct load, or deeper inside the device). Returns false when no device is
+ * open. A second call while one is closing does nothing.
  */
 export function closeDevice(router: PushRouter): boolean {
   if (!useStore.getState().device.id) return false;
-  if (cameFromHome(window.location.pathname)) leaveBack();
-  else navigate(router, "/");
+  if (closing) return true;
+  const path = window.location.pathname;
+  // The shell already played its close: no page exit after it.
+  const animated = Boolean(closer);
+  const go = () => {
+    closing = false;
+    // The visitor may have left during the move (Back): only navigate from the same page.
+    if (window.location.pathname !== path) return;
+    if (cameFromHome(path)) leaveBack({ immediate: animated });
+    else navigate(router, "/", { immediate: animated });
+  };
+  if (!closer) {
+    go();
+    return true;
+  }
+  closing = true;
+  closer().then(go, go);
   return true;
 }

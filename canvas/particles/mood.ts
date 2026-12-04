@@ -141,3 +141,40 @@ export function stopRoom(): void {
   roomTween?.kill();
   roomTween = null;
 }
+
+/**
+ * Opening a device from the desk (R2.2 part 2), live: `object` the device's room object (index,
+ * -1 none), `dolly` 0–1 the camera's move into the laptop's screen (Particles places the camera;
+ * the shader keeps the laptop crisp and blurs the rest), `lift` 0–1 the device's particles fading
+ * out while its DOM twin lifts off the desk (the phone). RouteMorph tweens it from the route.
+ */
+export const liveDevice = { object: -1, dolly: 0, lift: 0 };
+
+let deviceTween: gsap.core.Tween | null = null;
+
+/** Tween the device state, or set it (the first route, reduced motion). */
+export function deviceTo(
+  state: { object?: number; dolly?: number; lift?: number },
+  {
+    instant = false,
+    duration = 0.6,
+    ease = "power2.inOut",
+  }: { instant?: boolean; duration?: number; ease?: string } = {},
+): void {
+  deviceTween?.kill();
+  deviceTween = null;
+  const { object, ...rest } = state;
+  if (object !== undefined) liveDevice.object = object;
+  if (instant) {
+    Object.assign(liveDevice, rest);
+    requestFrame();
+    return;
+  }
+  deviceTween = gsap.to(liveDevice, { ...rest, duration, ease });
+}
+
+/** Drop the device tween (unmount). */
+export function stopDevice(): void {
+  deviceTween?.kill();
+  deviceTween = null;
+}

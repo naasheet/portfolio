@@ -155,7 +155,7 @@ components/
   media/                # Img, LoopVideo, Avatar
   providers/            # SmoothScroll and other app-wide client wiring (render nothing or wrap)
   home/                 # the desk's DOM: overlay, hover card, links, phone sheet, cards (R.4–R.5, reworked in R2)
-  devices/              # R2: DeviceShell.tsx (R2.2), plus one folder per interface: tictacos/, cherryos/, tony/,
+  devices/              # R2: DeviceShell.tsx and moves.ts (R2.2's open / close timelines), plus one folder per interface: tictacos/, cherryos/, tony/,
                         # joystation/, smokify/ (each owns its fonts, tokens and components)
   chapters/             # PagePlaceholder (ChapterSection was removed in R.1)
   about/  work/  skills/  # About.tsx (4.3), Work.tsx (4.4), Skills.tsx (4.6): one client component per content page
@@ -608,9 +608,12 @@ R2, R2 wins. **R2.1 is done** (the desk, hover card v2 with app icons, phone she
 (route → device + app, `?app=`), the store's `device` slice (DeviceWatcher), Esc / Back / the bar's
 close to the desk, the nav hidden while a device is open, a `/music` placeholder, and device routes
 keep the desk dimmed (`DEVICE_FADE`; the page shapes and R.4's focus morph are off every route).
-Next: R2.2 part 2 (laptop and phone transitions, phones' shared grow), then part 3 (camera,
-controller, speaker). Per-chunk notes: `docs/r2-progress.md`. First-load JS on `/`: 216.2 KB after
-R2.2 part 1 (214.7 after R2.1).
+**R2.2 part 2 is done** (2026-12-04): the laptop's dolly (camera, `canvas/particles/dolly.ts`) + bezel
++ first-visit boot, the phone's lift and flight (then full screen until R2.4), phones' shared grow,
+close reverses, opaque screens pause the canvas (`ui.canvasCovered`). Next: R2.2 part 3 (camera,
+controller, speaker). Per-chunk notes: `docs/r2-progress.md`. First-load JS on `/`: 216.4 KB after
+R2.2 part 2 (214.7 after R2.1). **No CSS Modules here:** the Turbopack rule makes every `*.css`
+global; device styles are prefixed global files (`tictacos/tictacos.css`, `cherryos/cherryos.css`).
 
 Current phase: **9 — Games** (9.1, the game shell, is next). Phase 8 (AR, 8.1–8.5) is complete.
 Phase 6 (Terminal, 6.1–6.6) is complete. Build order changed after 6.6: Phase 7 (Chatbot) now comes after Phase 9 and before Phase 10 (§14); until then the

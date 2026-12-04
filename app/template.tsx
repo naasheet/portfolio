@@ -11,6 +11,7 @@ import {
   endLeaving,
   isLeaving,
   subscribeLeaving,
+  takeDeskOpen,
   takeSharedNav,
   takePushed,
 } from "@/lib/motion/pageTransition";
@@ -51,6 +52,8 @@ export default function Template({ children }: { children: ReactNode }) {
     setScrollPath(pathname);
     const pushed = takePushed();
     const shared = takeSharedNav();
+    // A device opened from the desk (R2.2): its DeviceShell plays the open move instead.
+    const deskOpen = takeDeskOpen();
     endLeaving();
     if (firstPage) {
       firstPage = false;
@@ -58,7 +61,7 @@ export default function Template({ children }: { children: ReactNode }) {
     }
     placeNewPage(pathname, !pushed);
     // A shared-element navigation (4.5): the View Transition is the animation, so no CSS enter.
-    if (shared) return;
+    if (shared || deskOpen) return;
     const el = ref.current;
     if (!el) return;
     el.dataset.page = "from";

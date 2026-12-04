@@ -252,3 +252,98 @@ opens" table (`R2.1-R2.7_home_05`). The prompt's `docs/frames/r2/` doesn't exist
 - The bar (icon, "tictacOS · Files", "Esc put it down", ✕) and the hidden nav on your screens;
   whether the dimmed desk (0.8) is right behind the pages in both themes.
 - Back / Forward and Esc on a real phone (the system Back gesture).
+
+---
+
+## R2.2 Device shell and routing — part 2 of 3 (2026-12-04)
+
+Frames: `R2.3_tictacOS_01` (Opening the laptop) and `R2.4_cherryOS_01` (Picking up the phone).
+
+### Decisions (Nasheet: "go" on the recommendations)
+- **The phone expands to full screen** at ~1000 ms for now and the page fades in; R2.4 keeps it in
+  hand with cherryOS inside.
+- **Opaque screens:** the laptop and the phone (and every device below 768 px) have an opaque
+  `bg/base` screen behind the page, so on those routes the desk no longer shows behind the page
+  (`deskFade()`: 0 for laptop and phone, `DEVICE_FADE` 0.8 for the rest). Once a device covers
+  the view, **the canvas stops drawing** (`ui.canvasCovered`, FrameDriver; one frame on resize).
+- **The boot plays once per browser** (`localStorage["tictacos-booted"]`; /dev "Devices" → Replay).
+
+### Done
+- **Laptop (desktop):** `canvas/particles/dolly.ts` moves the camera from rest straight onto the
+  screen's normal until the screen fills `LAPTOP_SCREEN_FILL` (0.86) of the view, facing it square
+  (0.6 s, `power2.inOut`; RouteMorph → `deviceTo`). The shader keeps the laptop crisp (its points
+  shrink back toward their resting size) and puts the rest out of focus (×2.6 size, 20% alpha);
+  points are capped at 72 px and fade right at the lens. The DOM bezel
+  (`tictacos/LaptopStage.tsx`: black screen, 1.8% frame) is sized to the same rectangle, fades
+  in at 0.5 s, and scales past the edges 0.6–0.85 s. First visit: the boot (black, the cherry,
+  a 160 px bar filling 0.85–1.9 s), then the page fades in (250 ms). Later visits: the page at
+  0.85 s. The room layout now carries the laptop's screen face (`RoomLayout.screen`, shape units).
+- **Phone (desktop):** `cherryos/PhoneStage.tsx`: a 402 × 874 screen in a 12 px frame with the
+  Dynamic Island. It starts on the particle phone's projected box (`room.view`), tipped back 24°
+  and leaning 9°, and flies upright to the centre (x and y on different curves, so it arcs) at
+  86% of the view's height, 0–0.7 s; its particles fade out as it lifts (`uLift`, 0.25 s). The
+  desk blurs (10 px) under a 55% scrim (the frame's 45% brightness) from 0.4 s, and the screen
+  wakes at 0.7 s to a plain lock screen: the date and time where I am (written after mount;
+  `new Date()` in render breaks the prerender). Then, for now, it grows to full screen (1.0 s)
+  and the page fades in (1.2 s).
+- **Phones (< 768 px), every device:** a solid card (`surface/solid`, hairline border) grows from
+  the tapped object's box to full screen (0.45 s, `power3.inOut`), then the page fades in.
+- **Desktop controller and speaker:** a 300 ms fade until their moves (part 3).
+- **Close reverses** (Esc or ✕): the page fades out, revealing the stage where the open left it.
+  The laptop's bezel shrinks back onto the particle screen and hands over (the canvas then dollies
+  out over Home, 0.6 s). The phone shrinks back into your hand and flies down to the stand (the
+  desk un-blurs, the particle phone comes back). On phones the card shrinks back to the object.
+  Esc during an open runs the open backwards (2× speed). **Browser Back** gets only the canvas
+  half (the shell is gone at once): the dolly out, the particle phone fading back.
+- **Plumbing:** `navigate()` from `/` to a device route pushes at once and sets the desk-open flag
+  (`peekDeskOpen` / `takeDeskOpen`): the shell (layout effect, before paint) plays its move; the
+  template (whose layout effect runs after its children's) takes the flag and skips its own enter.
+  `closeDevice()` waits for the shell's registered closer (`setDeviceCloser`), then goes Back /
+  home with no second exit fade. Moves: `components/devices/moves.ts` (timelines and timings).
+  The canvas follows the route only (`device.id` → dolly / lift), never the DOM.
+- **Device CSS:** `tictacos/tictacos.css` and `cherryos/cherryos.css`, plain global CSS with a
+  `tictac-` / `cherry-` prefix. **CSS Modules don't work in this project**: the Turbopack rule in
+  `next.config.ts` sends every `*.css` through `@tailwindcss/turbopack` as global CSS, so a
+  `.module.css` compiles unhashed and its import exports nothing (found in QA: the boot rendered
+  unstyled).
+
+### Checked (production build, headless Chromium)
+- `typecheck`, `lint`, `test` (175), `build`; console: only three's `THREE.Clock` warning (old).
+- **Laptop, first visit, timed per frame from the key press:** shell at 101 ms (the route commit),
+  bezel fading in 572–646, boot from 919, the page fading in 1978–2208; `tictacos-booted` saved.
+  Screenshots: the dolly mid-way (the laptop sharp, the ivy out of focus), the bezel landing on the
+  particle screen (dark and light), the boot (matches frame 3), `/work` open.
+- **Second visit:** no boot. **Canvas paused** once covered: 66 draws, still 66 a second later.
+- **Esc on `/work`:** the bezel shrinks back, then `/` (went Back), nav visible.
+- **Phone, desktop:** phone visible 0.57 s, scrim 0.57–0.77, wake 0.91–0.96, page 1.36–1.46, then
+  the stage hides. Screenshots: lifting off the stand (tilted), in hand (lock screen, blurred desk),
+  flying back on Esc; ends on `/`.
+- **390, JoyStation and cherryOS chips:** the card grows from the object; ✕ shrinks it back; `/`.
+- **Back 400 ms into the laptop's open:** `/`, nav visible, no stage element left visible;
+  Forward → `/work` shown in place (page at full opacity).
+- **Reduced motion:** no phone, the `.page` 200 ms fade; Esc → `/`.
+- **Frames:** this browser runs at a fixed ~27.6 fps (36 ms frames idle, even on `/work` with the
+  canvas paused), so it can't measure 60 fps: no frame during the dolly, the open page or the dolly
+  out was longer than an idle one (max 36.7 vs 36.5 ms).
+- First-load JS on `/`: **216.4 KB** (+0.2: the desk-open flag in `navigate()`; the moves load with
+  the device routes).
+
+### Known
+- The desk only dollies on the desktop layout; resizing mid-move isn't re-fitted on the DOM side
+  (the bezel is sized when it starts).
+- Leaving Home mid-intro (the name still forming) opens the device over the name; the intro's
+  kill path then settles the desk.
+- On Back the DOM half is skipped (by design, part 1's note).
+
+### Left (part 3)
+- The camera (zoom into the lens + the eyecup vignette, an overlay with no route: a store flag),
+  the controller (blue glow, zoom past it, light streaks 500–1300 ms), the speaker (rings, then the
+  sheet up with a 450 ms spring). Until then they fade (desktop) or grow (phones).
+
+### [manual] for Nasheet
+- **60 fps during the dolly and the phone's flight** on your laptop and the low-end one (the dolly
+  draws 100k points with bigger out-of-focus ones; the phone's backdrop blur is live for 0.3 s).
+- The feel: the dolly's speed and the out-of-focus amount (`uDolly` factors in
+  `particles.vert.glsl`), the bezel hand-off, the phone's arc and stand tilt (`PHONE` in
+  `moves.ts`), the 450 ms grow on a real phone.
+- The interim full-screen phone (until R2.4) and the lock screen's red.

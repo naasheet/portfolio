@@ -9,7 +9,8 @@ import {
   SCATTER_FADE,
   shapePageAt,
 } from "@/content/chapters";
-import { DEVICE_FADE, deviceAt } from "@/content/devices";
+import { deskFade, deviceAt } from "@/content/devices";
+import { roomObjects } from "@/content/room";
 import { SCREEN_ROWS } from "./shapes/deskTextures";
 import { gsap } from "@/lib/motion/gsap";
 import { finishIntro } from "@/lib/motion/intro";
@@ -17,11 +18,14 @@ import { useStore } from "@/lib/store";
 import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
 import { useReducedMotion } from "@/lib/hooks/useReducedMotion";
 import {
+  deviceTo,
   fadeTo,
+  liveDevice,
   liveRoom,
   moodTo,
   placeTo,
   roomTo,
+  stopDevice,
   stopMood,
   stopRoom,
 } from "./particles/mood";
@@ -168,9 +172,9 @@ export function RouteMorph({ pathname }: { pathname: string }) {
 
   useEffect(() => {
     let cancelled = false;
-    const onDevice = deviceAt(pathname) !== null;
-    const current = onDevice ? HOME : shapePageAt(pathname);
-    fadeTo(onDevice ? DEVICE_FADE : current ? 0 : SCATTER_FADE, {
+    const device = deviceAt(pathname)?.device ?? null;
+    const current = device ? HOME : shapePageAt(pathname);
+    fadeTo(device ? deskFade(device) : current ? 0 : SCATTER_FADE, {
       instant: reduced || first.current,
     });
     first.current = false;
@@ -220,6 +224,31 @@ export function RouteMorph({ pathname }: { pathname: string }) {
     };
   }, [scene, pathname, reduced, phone, intro, override]);
 
+  // Opening a device from the desk (R2.2 part 2), desktop layout only (phones grow a DOM surface
+  // from the object instead). The laptop: the camera dollies into its screen (0.6 s, the
+  // tictacOS board's 0–600 ms); the DOM bezel takes over where it stops. The phone: its particles
+  // fade as its DOM twin lifts off. Leaving reverses either, so browser Back gets this half of the
+  // close too. The first route of a visit (a direct load) and reduced motion set it at once.
+  const firstDevice = useRef(true);
+  useEffect(() => {
+    const device = deviceAt(pathname)?.device ?? null;
+    const instant = reduced || firstDevice.current;
+    firstDevice.current = false;
+    const index = (id: string) => roomObjects.findIndex((o) => o.id === id);
+    if (device === "laptop" && !phone) {
+      deviceTo({ object: index("laptop"), dolly: 1, lift: 0 }, { instant });
+    } else if (device === "phone" && !phone) {
+      deviceTo(
+        { object: index("phone"), dolly: 0, lift: 1 },
+        { instant, duration: 0.25, ease: "power1.out" },
+      );
+    } else if (liveDevice.dolly > 0) {
+      deviceTo({ dolly: 0, lift: 0 }, { instant });
+    } else {
+      deviceTo({ dolly: 0, lift: 0 }, { instant, duration: 0.15, ease: "power1.out" });
+    }
+  }, [pathname, phone, reduced]);
+
   // `particles --explode` (6.5): a big push outward (uExplode) while the particles scatter, then
   // back to whatever the page shows. Not under reduced motion (no shake, §10), nor mid-intro.
   useEffect(
@@ -251,6 +280,7 @@ export function RouteMorph({ pathname }: { pathname: string }) {
       introTimeline.current?.kill();
       explodeTimeline.current?.kill();
       stopMorph();
+      stopDevice();
       stopMood();
       stopRoom();
     },
