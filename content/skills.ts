@@ -35,6 +35,8 @@ export type UsedIn = {
 // From Nasheet's resume (public/resume.pdf), Nov 2026.
 // TODO(content): levels (1–5) and years: the resume doesn't rate anything, so the dots stay empty
 // until you choose (never a made-up rating).
+// TODO(content) (R2.3, tictacOS's Storage view): how your time splits across these areas this year,
+// in %. Until then Storage shows each area's share of the skills listed here, labelled as such.
 export const skillAreas: readonly SkillArea[] = [
   {
     name: "Web",

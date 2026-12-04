@@ -621,8 +621,10 @@ request with original marks and icons. Windows outlive routes (`tictacos/windows
 window quietly pushes its route (`navigate(…, { quiet: true })`). **Part 2 is done:** Files' list view,
 keyboard, Quick Look, Recents; Orchard renders the case study (shared `CaseStudyLayout`, MDX loaded
 by slug) scrolling in its window (`ScrollRootContext`); the case study's breakpoints are container
-queries; the résumé PDF in Orchard. Next: R2.3 part 3 (System Settings / Storage, Spotlight,
-notifications, the Terminal key). Per-chunk notes: `docs/r2-progress.md`. First-load JS on `/`: 216.8 KB after R2.3
+queries; the résumé PDF in Orchard. **Part 3 is done:** System Settings with Storage (skills per area,
+TODO for the real time split), Spotlight (Ctrl / ⌘ Space), notifications (Smokify and the island's
+alerts while the laptop is open), and ` opens the tictacOS Terminal inside the laptop and from the
+desk (the drawer elsewhere). Next: R2.3 part 4 (phone layout, light pass, frame check). Per-chunk notes: `docs/r2-progress.md`. First-load JS on `/`: 216.8 KB after R2.3
 part 1 (214.7 after R2.1). **React 19 holds a Suspense reveal ~300 ms:** anything lazy that must start
 with a canvas move is loaded by hand and rendered directly (CameraSlot), not with next/dynamic. **No CSS Modules here:** the Turbopack rule makes every `*.css`
 global; device styles are prefixed global files (`tictacos/tictacos.css`, `cherryos/cherryos.css`).

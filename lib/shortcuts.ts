@@ -8,7 +8,7 @@
 import { chapters } from "@/content/chapters";
 import { copy } from "@/content/copy";
 import { storage } from "./browser";
-import { closeDevice } from "./devices";
+import { closeDevice, openDevice } from "./devices";
 import { island } from "./island";
 import { navigate, type PushRouter } from "./motion/pageTransition";
 import { getMusic, startMusic } from "./music";
@@ -177,8 +177,30 @@ export function openTerminal(): void {
     navigate(router, TERMINAL_ROUTE);
     return;
   }
+  // R2.3: from 768 px, on the desk and inside the laptop the Terminal is a tictacOS window: the
+  // desk opens the laptop straight to it; the laptop's Desktop opens or focuses it (the event
+  // keeps lib/ out of components/). The drawer stays everywhere else.
+  const device = useStore.getState().device.id;
+  if (router && !ui.terminalOpen) {
+    if (device === "laptop") {
+      window.dispatchEvent(
+        new CustomEvent(TICTAC_OPEN_EVENT, { detail: "terminal" }),
+      );
+      return;
+    }
+    if (
+      window.location.pathname === "/" &&
+      !useStore.getState().device.overlay
+    ) {
+      openDevice(router, "laptop", "terminal");
+      return;
+    }
+  }
   ui.toggleTerminal();
 }
+
+/** Asks tictacOS's Desktop to open (or bring forward) one of its apps; `detail` is the app id. */
+export const TICTAC_OPEN_EVENT = "tictac:open-app";
 
 /** Leave /terminal (its Back button and `exit`): Back if we pushed it, else Home. */
 export function leaveTerminal(to: PushRouter): void {

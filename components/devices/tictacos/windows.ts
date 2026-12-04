@@ -9,6 +9,9 @@
 export type TictacAppId =
   "files" | "orchard" | "about" | "settings" | "terminal";
 
+export type SettingsPane =
+  "general" | "about" | "storage" | "appearance" | "hand" | "sound";
+
 export type WindowState = {
   /** Open (shown), minimised (in the dock) or closed. */
   state: "open" | "minimised" | "closed";
@@ -23,6 +26,8 @@ export type WindowState = {
   slug?: string;
   /** Orchard: a document instead of a case study (the résumé PDF, from the dock's CV). */
   doc?: "resume";
+  /** System Settings: the pane it shows. */
+  pane?: SettingsPane;
 };
 
 export type Windows = Record<TictacAppId, WindowState>;

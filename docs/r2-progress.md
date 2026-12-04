@@ -615,3 +615,77 @@ Frames: `R2.3_tictacOS_02` (Files) and `_03` (Quick Look, Orchard).
 ### [manual] for Nasheet
 - Quick Look's size and position, the list view's columns, the Orchard reading experience in a
   smaller window (drag it narrow: the layout should step down) and with the window zoomed.
+
+---
+
+## R2.3 cherry tictacOS (laptop) — part 3 of 4: Settings, Spotlight, notifications, Terminal (2026-12-04)
+
+Frames: `R2.3_tictacOS_03` (About This Cherry, Storage, Terminal, Spotlight) and `_04`
+(Spotlight, notifications).
+
+### Done
+- **System Settings** (`SettingsApp.tsx`): opened by About This Cherry's More Info…, the cherry
+  menu's System Settings…, Spotlight (the app, any skill). The sidebar: a search field (look
+  only), my account ("Cherry Account"), General, About (opens About This Cherry), Storage,
+  Appearance, Hand mode, Sound. `WindowState.pane` holds the pane.
+  - **Storage:** "Nasheet's skills" with the board's coloured bar, one slice per skill area (the
+    area's share of my skills, labelled "Skills per area": TODO(content) in content/skills.ts for
+    the real time split), the legend, then a row per area: its colour, the skills, five level
+    dashes (filled by the area's average rated level; empty while nothing is rated) and
+    "29% · 8". Area colours are tictacOS tokens (`--tt-area-1…5`).
+  - **Appearance / Hand mode / Sound:** a switch each, wired to the site's real toggles
+    (`toggleTheme`, `setHandMode`, `toggleSound`).
+- **Spotlight** (`Spotlight.tsx`, `spotlightIndex.ts`): ⌘ Space (Ctrl + Space too: off a Mac the
+  system doesn't take it) or the menu bar's search icon. A 640 px field at 18% from the top; the
+  top hit completes the typed text in grey with its kind ("eco Waste Analyzer — Projects", as on
+  the board); results (8 at most) for projects, tictacOS apps, the site's pages (+ /music),
+  skills and every terminal command, ranked exact > prefix > word start > contains > subtitle,
+  ties by kind. ↑ ↓, Return opens the selected (the top by default), Esc / a click outside closes.
+  Opening: a case study in Orchard (a side project at its link, else Files), an app's window, a
+  page (Work / Skills in the laptop, Home puts the laptop down, others go to their device), a
+  skill in Storage, a command in the Terminal window (run through `runLine`, as typed).
+- **Notifications** (`Notifications.tsx`, `noteStore.ts`): banners top right under the menu bar,
+  newest on top (3 at most), sliding in from the right on a spring and out after 5 s; a click
+  dismisses; a polite live region. Sources now: Smokify's now playing (track change or play) and
+  the site's island alerts (the island is hidden inside the laptop: "Light theme · T to switch
+  back" now shows here). `notify()` is ready for game results (R2.6) and cherryOS messages (R2.4).
+- **The Terminal key** (`lib/shortcuts.ts` `openTerminal`): from 768 px, inside the laptop ` opens
+  or brings forward the Terminal window and focuses its prompt (a `tictac:open-app` event, so
+  lib/ never imports the device); on the desk it opens the laptop straight to the Terminal
+  (`/work?app=terminal`, with the laptop's move); everywhere else the drawer, and phones keep
+  /terminal. The desk's keyboard object follows the same path.
+
+### Found in QA
+- **Windows' file system ignores case:** `Notifications.tsx` next to `notifications.ts` (and
+  `Spotlight.tsx` / `spotlight.ts`) is the same file to TypeScript there. The data modules are
+  `noteStore.ts` and `spotlightIndex.ts`.
+- **A stale app in the route effect** reopened Orchard with no case study after Spotlight ran a
+  command (the rendered `device.app` lags the URL by one commit). The effect now reads the store
+  fresh and never opens Orchard without a slug.
+
+### Checked (production build, headless Chromium)
+- `typecheck`, `lint`, `test` (**181**, +6: Spotlight's index and ranking), `build`; no page or
+  console errors.
+- More Info… → System Settings › Storage: "Web 29%, Mobile 21%, AI and data 29%, Foundations 21%"
+  (screenshot, matches the board's layout).
+- Ctrl + Space, "eco": one hit with the grey completion (screenshot); Return → Orchard on
+  `/work/eco-waste-analyzer`. Ctrl + Space, "whoami", Return → the Terminal window, focused, with
+  `whoami`'s output; Orchard still on the case study behind it.
+- T inside the laptop: the "tictacOS · Light theme · T to switch back" banner (screenshot, light
+  theme); gone after 5 s.
+- `: on /work → the Terminal window opens and takes focus (no drawer); on the desk → the laptop
+  opens at `/work?app=terminal` with only the Terminal; on /contact → the drawer.
+- First-load JS on `/`: **216.8 KB** (unchanged).
+
+### Left
+- **Part 4:** the phone layout (one full-width window at a time, the dock at the bottom, swipe up
+  from the dock for the window stack, "tap the cherry to go back to the desk"), the light theme
+  pass, the hidden-page fallback on the desktop (rendered twice today), and the full frame check.
+
+### [manual] for Nasheet
+- Storage's look once your skills have levels; the time split in content/skills.ts if you want the
+  board's "How my time splits" instead of "Skills per area".
+- Spotlight on your Mac with ⌘ Space (the browser gets it only if the system shortcut is free:
+  macOS keeps ⌘ Space for its own Spotlight unless you change it; Ctrl + Space and the menu bar's
+  search icon always work).
+- The notification copy (`content/tictacos.ts` › notifications).

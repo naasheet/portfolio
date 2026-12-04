@@ -158,4 +158,68 @@ export const tictacCopy = {
   terminal: {
     title: (cols: number, rows: number) => `nasheet — -zsh — ${cols}×${rows}`,
   },
+  /** System Settings (board: "About This Cherry — Skills", "Storage = how my time splits"). */
+  settings: {
+    search: "Search",
+    account: "Cherry Account",
+    panes: {
+      general: "General",
+      about: "About",
+      storage: "Storage",
+      appearance: "Appearance",
+      hand: "Hand mode",
+      sound: "Sound",
+    },
+    /** "Nasheet's skills" */
+    storageTitle: (first: string) => `${first}'s skills`,
+    /** The board says "How my time splits, this year"; until the real split exists the bar is
+     * each area's share of my skills. TODO(content): the real time split per area. */
+    storageLabel: "Skills per area",
+    count: (n: number) => `${n} ${n === 1 ? "skill" : "skills"}`,
+    level: (area: string) => `${area}: level`,
+    unrated: "not rated yet",
+    appearance: {
+      title: "Appearance",
+      dark: "Dark",
+      light: "Light",
+      note: "The same switch as T and the lamp on the desk.",
+    },
+    hand: {
+      title: "Hand mode",
+      on: "Use my hand as the pointer",
+      note: "Your camera stays on your device. The same switch as H.",
+    },
+    sound: {
+      title: "Sound",
+      on: "Play sounds and music",
+      note: "The same switch as M.",
+    },
+    general: "Nothing to set here yet.",
+  },
+  /** Spotlight (⌘ Space; board: "Spotlight (⌘ Space)"). */
+  spotlight: {
+    label: "Spotlight Search",
+    placeholder: "Spotlight Search",
+    empty: "No results",
+    kinds: {
+      project: "Projects",
+      app: "Applications",
+      page: "Pages",
+      skill: "Skills",
+      command: "Terminal command",
+    },
+    /** "Case study · Projects" */
+    projectKind: (caseStudy: boolean) =>
+      caseStudy ? "Case study · Projects" : "Side project · Projects",
+    skillKind: (area: string) => `${area} · Skills`,
+  },
+  /** Notifications (board: "Notifications"): top right, out after 5 s. */
+  notifications: {
+    label: "Notifications",
+    now: "now",
+    smokify: "Smokify",
+    nowPlaying: "Now playing",
+    system: "tictacOS",
+    dismiss: "Dismiss",
+  },
 };

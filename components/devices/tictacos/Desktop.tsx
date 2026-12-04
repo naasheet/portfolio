@@ -33,6 +33,13 @@ import {
   type TictacAppId,
 } from "./windows";
 import { setFilesView } from "./filesState";
+import { Notifications } from "./Notifications";
+import { notify } from "./noteStore";
+import { SETTINGS_SIDEBAR, SettingsApp, SettingsToolbar } from "./SettingsApp";
+import { Spotlight } from "./Spotlight";
+import { tracks } from "@/content/music";
+import { getIsland, subscribeIsland } from "@/lib/island";
+import { TICTAC_OPEN_EVENT } from "@/lib/shortcuts";
 import "./tictacos.css";
 
 const ORDER: TictacAppId[] = [
@@ -73,6 +80,7 @@ export function Desktop() {
   const [desk, setDesk] = useState<DesktopSize | null>(null);
   const [booting, setBooting] = useState(false);
   const [asleep, setAsleep] = useState(false);
+  const [spotlight, setSpotlight] = useState(false);
 
   // The desktop's size, for window frames (and zoom).
   useEffect(() => {
@@ -86,14 +94,18 @@ export function Desktop() {
     return () => ro.disconnect();
   }, []);
 
-  // The route opens its window, once nobody is logging in.
+  // The route opens its window, once nobody is logging in. The app is read fresh from the store:
+  // the rendered `app` can lag the URL by one commit (DeviceWatcher writes it in a layout effect),
+  // and a stale "orchard" with the new path once reopened Orchard with no case study.
   useEffect(() => {
     if (login || booting) return;
-    const win = windowForApp(app);
+    const fresh = useStore.getState().device;
+    const win = windowForApp(fresh.id === "laptop" ? fresh.app : null);
     if (!win) return;
-    if (win === "orchard")
-      openWindow("orchard", { slug: pathname.split("/")[2], doc: undefined });
-    else openWindow(win);
+    if (win === "orchard") {
+      const slug = window.location.pathname.split("/")[2];
+      if (slug) openWindow("orchard", { slug, doc: undefined });
+    } else openWindow(win);
   }, [app, pathname, login, booting]);
 
   // ⌘W, ⌘M, ⌥⌘⎋.
@@ -102,7 +114,11 @@ export function Desktop() {
       if (!e.metaKey && !e.ctrlKey) return;
       const key = e.key.toLowerCase();
       const id = frontWindow();
-      if (key === "w" && id) {
+      if (key === " ") {
+        // ⌘ Space (Ctrl + Space off a Mac, where the system keeps ⌘ Space).
+        e.preventDefault();
+        setSpotlight((on) => !on);
+      } else if (key === "w" && id) {
         e.preventDefault();
         closeWindow(id);
       } else if (key === "m" && id) {
@@ -118,6 +134,57 @@ export function Desktop() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // ` from the keyboard (lib/shortcuts.ts openTerminal): open or bring forward the Terminal.
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      const app = (e as CustomEvent<TictacAppId>).detail;
+      openApp(router, app);
+      if (app === "terminal")
+        window.setTimeout(
+          () =>
+            document
+              .querySelector<HTMLInputElement>('[data-window="terminal"] input')
+              ?.focus(),
+          80,
+        );
+    };
+    window.addEventListener(TICTAC_OPEN_EVENT, onOpen);
+    return () => window.removeEventListener(TICTAC_OPEN_EVENT, onOpen);
+  }, [router]);
+
+  // Notifications: Smokify's now playing, and the site's alerts (the island is hidden in here).
+  useEffect(() => {
+    const announce = () => {
+      const { playing, trackIndex } = useStore.getState().audio;
+      const track = tracks[trackIndex];
+      if (playing && track)
+        notify({
+          app: "smokify",
+          title: tictacCopy.notifications.nowPlaying,
+          body: `${track.title} — ${track.artist}`,
+        });
+    };
+    const offTrack = useStore.subscribe((s) => s.audio.trackIndex, announce);
+    const offPlay = useStore.subscribe(
+      (s) => s.audio.playing,
+      (playing) => {
+        if (playing) announce();
+      },
+    );
+    let lastAlert = getIsland().alert?.id ?? null;
+    const offIsland = subscribeIsland(() => {
+      const alert = getIsland().alert;
+      if (!alert || alert.id === lastAlert) return;
+      lastAlert = alert.id;
+      notify({ app: "system", title: alert.text, body: alert.detail });
+    });
+    return () => {
+      offTrack();
+      offPlay();
+      offIsland();
+    };
   }, []);
 
   // Sleep: any key or click wakes it (and that key does nothing else).
@@ -147,6 +214,7 @@ export function Desktop() {
           openApp={(id) => openApp(router, id)}
           onSleep={() => setAsleep(true)}
           onRestart={restart}
+          onSpotlight={() => setSpotlight(true)}
         />
       )}
 
@@ -168,6 +236,10 @@ export function Desktop() {
       </div>
 
       {login || booting ? null : <Dock windows={windows} />}
+      {login || booting ? null : <Notifications />}
+      {spotlight && !login && !booting ? (
+        <Spotlight onClose={() => setSpotlight(false)} />
+      ) : null}
 
       {booting ? (
         <Boot
@@ -271,7 +343,23 @@ function AppWindow({
           <TerminalApp />
         </Window>
       );
-    case "settings":
-      return null;
+    case "settings": {
+      const pane = win.pane ?? "storage";
+      return (
+        <Window
+          id={id}
+          layer={layer}
+          win={win}
+          focused={focused}
+          desk={desk}
+          bounds={area}
+          title={title}
+          titlebar={<SettingsToolbar pane={pane} />}
+          sidebar={SETTINGS_SIDEBAR}
+        >
+          <SettingsApp pane={pane} />
+        </Window>
+      );
+    }
   }
 }

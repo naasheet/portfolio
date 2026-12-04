@@ -122,6 +122,13 @@
   --tt-icon-trash-b: #5c3731;
   --tt-icon-cherry-a: #ff4b5f;
   --tt-icon-cherry-b: #c8102e;
+  /* Storage's slices, one per skill area in order (System Settings). */
+  --tt-area-1: #3d8bfd;
+  --tt-area-2: #ff9f0a;
+  --tt-area-3: #ff453a;
+  --tt-area-4: #bf5af2;
+  --tt-area-5: #32d74b;
+  --tt-card: rgba(255, 255, 255, 0.05);
   /* Fixed whites and blacks (the same in both themes): marks on tiles, the login's ink. */
   --tt-white: #ffffff;
   --tt-white-70: rgba(255, 255, 255, 0.7);
@@ -165,6 +172,7 @@
   --tt-dock-edge: rgba(255, 255, 255, 0.55);
   --tt-tooltip: rgba(246, 246, 248, 0.9);
   --tt-light-off: rgba(0, 0, 0, 0.14);
+  --tt-card: rgba(0, 0, 0, 0.04);
   --tt-shadow: 0 24px 70px rgba(0, 0, 0, 0.22), 0 0 0 0.5px rgba(0, 0, 0, 0.22);
   --tt-shadow-inactive:
     0 12px 36px rgba(0, 0, 0, 0.14), 0 0 0 0.5px rgba(0, 0, 0, 0.18);

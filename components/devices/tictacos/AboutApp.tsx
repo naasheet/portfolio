@@ -3,6 +3,7 @@
 import { profile } from "@/content/profile";
 import { tictacCopy } from "@/content/tictacos";
 import { getYearsActive } from "@/lib/content/stats";
+import { openWindow } from "./windows";
 import { CherryMark } from "@/components/media/icons/CherryMark";
 
 const a = tictacCopy.about;
@@ -10,7 +11,7 @@ const a = tictacCopy.about;
 /**
  * About This Cherry (R2.3, board: "About This Cherry — Skills"): the small window, filled with me.
  * Facts from content/profile.ts; the machine-spec jokes from content/tictacos.ts. "More Info…"
- * opens the Storage view (System Settings) in part 3.
+ * opens the Storage view (System Settings).
  */
 export function AboutApp() {
   const rows: [string, string][] = [
@@ -48,7 +49,7 @@ export function AboutApp() {
       <button
         type="button"
         className="tictac-control mt-4 h-6 bg-[var(--tt-control)] px-3 text-[12px] text-[var(--tt-ink)]"
-        disabled
+        onClick={() => openWindow("settings", { pane: "storage" })}
       >
         {a.more}
       </button>

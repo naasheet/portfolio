@@ -29,6 +29,7 @@ import {
 import {
   bringAllToFront,
   closeAll,
+  openWindow,
   closeWindow,
   focusWindow,
   toggleZoom,
@@ -42,7 +43,7 @@ const t = tictacCopy;
  * The menu bar (R2.3, board: "Desktop — Files is Work"): the cherry menu, the front app's name in
  * bold and its menus, then the status items: what's playing, battery, Wi-Fi, Spotlight, Control
  * Centre and the clock. 13 px, a blurred, saturated bar over the wallpaper. Items do what they
- * say or are disabled until their part lands (Spotlight and System Settings: part 3).
+ * say or are disabled when there's nothing behind them yet.
  */
 export function MenuBar({
   front,
@@ -50,12 +51,14 @@ export function MenuBar({
   openApp,
   onSleep,
   onRestart,
+  onSpotlight,
 }: {
   front: TictacAppId | null;
   windows: Windows;
   openApp: (app: TictacAppId) => void;
   onSleep: () => void;
   onRestart: () => void;
+  onSpotlight: () => void;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState<string | null>(null);
@@ -167,7 +170,10 @@ export function MenuBar({
       items: [
         { label: t.cherry.about, action: () => openApp("about") },
         { kind: "separator" },
-        { label: t.cherry.settings, disabled: true },
+        {
+          label: t.cherry.settings,
+          action: () => openWindow("settings", { pane: "storage" }),
+        },
         { label: t.cherry.recent, submenu: true, disabled: true },
         { kind: "separator" },
         { label: t.cherry.forceQuit, keys: "⌥⌘⎋", action: closeAll },
@@ -215,7 +221,7 @@ export function MenuBar({
         className="tictac-menubar-glass tictac-material absolute inset-0 -z-10"
       />
       <MenuStrip menus={left} open={open} setOpen={setOpen} />
-      <StatusItems open={open} setOpen={setOpen} />
+      <StatusItems open={open} setOpen={setOpen} onSpotlight={onSpotlight} />
     </div>
   );
 }
@@ -224,9 +230,11 @@ export function MenuBar({
 function StatusItems({
   open,
   setOpen,
+  onSpotlight,
 }: {
   open: string | null;
   setOpen: (id: string | null) => void;
+  onSpotlight: () => void;
 }) {
   const s = t.status;
   const playing = useStore((st) => st.audio.playing);
@@ -276,7 +284,7 @@ function StatusItems({
         type="button"
         className="tictac-bar-button cursor-default"
         aria-label={s.spotlight}
-        disabled
+        onClick={onSpotlight}
       >
         <Search className="size-[13px]" />
       </button>
