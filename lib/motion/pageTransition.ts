@@ -117,6 +117,18 @@ export function takeDeskOpen(): boolean {
   return was;
 }
 
+/**
+ * R2.3: a push inside a device that keeps the page where it is (tictacOS opening a window changes
+ * the URL, but the desktop stays): no exit, no enter, no scroll placement. The template takes it.
+ */
+let quietNav = false;
+
+export function takeQuietNav(): boolean {
+  const was = quietNav;
+  quietNav = false;
+  return was;
+}
+
 /** True when `path` was pushed straight from the desk. */
 export function cameFromHome(path: string): boolean {
   return homeEntry === path;
@@ -145,9 +157,17 @@ export function navigate(
   {
     immediate = false,
     shared = false,
-  }: { immediate?: boolean; shared?: boolean } = {},
+    quiet = false,
+  }: { immediate?: boolean; shared?: boolean; quiet?: boolean } = {},
 ): void {
   if (leaving) return;
+  if (quiet) {
+    quietNav = true;
+    pushing = true;
+    homeEntry = null;
+    router.push(href, { scroll: false });
+    return;
+  }
   const target = new URL(href, window.location.href);
   const fromHome = window.location.pathname === "/";
   homeEntry = fromHome ? target.pathname : null;

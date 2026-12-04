@@ -155,7 +155,8 @@ components/
   media/                # Img, LoopVideo, Avatar
   providers/            # SmoothScroll and other app-wide client wiring (render nothing or wrap)
   home/                 # the desk's DOM: overlay, hover card, links, phone sheet, cards (R.4–R.5, reworked in R2)
-  devices/              # R2: DeviceShell.tsx and moves.ts (R2.2's open / close timelines), plus one folder per interface: tictacos/, cherryos/, tony/,
+  devices/              # R2: DeviceShell.tsx and moves.ts (R2.2's open / close timelines), plus
+                        # tictacos/ (R2.3: Desktop, MenuBar, Menus, Dock, Window, windows.ts …), one folder per interface: tictacos/, cherryos/, tony/,
                         # joystation/, smokify/ (each owns its fonts, tokens and components)
   chapters/             # PagePlaceholder (ChapterSection was removed in R.1)
   about/  work/  skills/  # About.tsx (4.3), Work.tsx (4.4), Skills.tsx (4.6): one client component per content page
@@ -613,9 +614,13 @@ keep the desk (the page shapes and R.4's focus morph are off every route).
 close reverses, opaque screens pause the canvas (`ui.canvasCovered`). **R2.2 is done** (part 3,
 2026-12-04): Tony as an overlay with no route (`device.overlay`, CameraSlot; the eyecup over the
 lens dolly; a placeholder viewfinder with Hand mode until R2.12), the controller (glow, zoom past,
-streaks) and the speaker (rings, a sheet). Every device screen is opaque. Next in R2: R2.3
-(tictacOS). Per-chunk notes: `docs/r2-progress.md`. First-load JS on `/`: 216.7 KB after R2.2
-(214.7 after R2.1). **React 19 holds a Suspense reveal ~300 ms:** anything lazy that must start
+streaks) and the speaker (rings, a sheet). Every device screen is opaque. **R2.3 part 1 of 4 is done** (2026-12-04): the tictacOS desktop (menu
+bar and menus, dock with magnification, windows with the board's motion, login / sleep / restart,
+Files' grid, About This Cherry, Orchard's frame, Terminal window), macOS-faithful at Nasheet's
+request with original marks and icons. Windows outlive routes (`tictacos/windows.ts`); opening a
+window quietly pushes its route (`navigate(…, { quiet: true })`). Next: R2.3 part 2 (Files' list,
+Quick Look, Orchard with the case study). Per-chunk notes: `docs/r2-progress.md`. First-load JS on `/`: 216.8 KB after R2.3
+part 1 (214.7 after R2.1). **React 19 holds a Suspense reveal ~300 ms:** anything lazy that must start
 with a canvas move is loaded by hand and rendered directly (CameraSlot), not with next/dynamic. **No CSS Modules here:** the Turbopack rule makes every `*.css`
 global; device styles are prefixed global files (`tictacos/tictacos.css`, `cherryos/cherryos.css`).
 

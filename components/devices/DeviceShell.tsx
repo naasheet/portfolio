@@ -26,6 +26,7 @@ import {
 } from "./moves";
 import { SmokifyStage } from "./smokify/SmokifyStage";
 import { LaptopStage } from "./tictacos/LaptopStage";
+import { requestLogin } from "./tictacos/session";
 import { TonyStage } from "./tony/TonyStage";
 
 /**
@@ -95,7 +96,11 @@ export function DeviceShell({
     let close: gsap.core.Timeline | null = null;
     if ((overlay || peekDeskOpen()) && !(reduced && !overlay)) {
       open = openMove(kind, ctx);
-      if (ctx.boot) storage.set(BOOT_KEY, "1");
+      if (ctx.boot) {
+        storage.set(BOOT_KEY, "1");
+        // tictacOS logs in after the boot (R2.3): the page shows at 1.9 s + 0.25 s, then 500 ms.
+        requestLogin(2650);
+      }
       if (kind === "fade") open.call(ctx.onCovered);
     } else {
       ui.setCanvasCovered(true);
@@ -156,7 +161,13 @@ export function DeviceShell({
       <div ref={contentRef} className={cn("z-10", overlay ? "absolute inset-0" : "relative")}>
         {/* The device's screen: opaque behind the page. */}
         <div aria-hidden data-device-screen className="fixed inset-0 -z-10 bg-bg-base" />
-        <div className="device-bar pointer-events-none fixed inset-x-0 top-0 z-10 flex items-center justify-between gap-4">
+        <div
+          className={cn(
+            "device-bar pointer-events-none fixed inset-x-0 top-0 z-10 flex items-center justify-between gap-4",
+            // tictacOS's menu bar replaces it (its cherry menu: "Put the laptop down", Esc).
+            device === "laptop" && "md:hidden",
+          )}
+        >
           <p className="glass pointer-events-auto flex h-11 min-w-0 items-center gap-2 rounded-chip pr-4 pl-1.5 lg:h-12">
             <AppIcon icon={d.icon} size="sm" />
             <span className="truncate text-subhead">

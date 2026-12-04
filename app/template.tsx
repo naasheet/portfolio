@@ -12,6 +12,7 @@ import {
   isLeaving,
   subscribeLeaving,
   takeDeskOpen,
+  takeQuietNav,
   takeSharedNav,
   takePushed,
 } from "@/lib/motion/pageTransition";
@@ -54,11 +55,14 @@ export default function Template({ children }: { children: ReactNode }) {
     const shared = takeSharedNav();
     // A device opened from the desk (R2.2): its DeviceShell plays the open move instead.
     const deskOpen = takeDeskOpen();
+    // A quiet push inside a device (R2.3: tictacOS opening a window): nothing moves.
+    const quiet = takeQuietNav();
     endLeaving();
     if (firstPage) {
       firstPage = false;
       return;
     }
+    if (quiet) return;
     placeNewPage(pathname, !pushed);
     // A shared-element navigation (4.5): the View Transition is the animation, so no CSS enter.
     if (shared || deskOpen) return;

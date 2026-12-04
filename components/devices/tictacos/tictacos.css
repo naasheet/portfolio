@@ -53,3 +53,389 @@
   transform: scaleX(0);
   transform-origin: left center;
 }
+
+/* ---------------------------------------------------------------------------------------------
+ * R2.3: the desktop. Tokens for both themes (tictacOS follows the site theme; the board is dark,
+ * light is the proposal). Materials from the board's "Motion and feel": the menu bar, sidebars,
+ * dock and menus are blur(30–40px) saturate(1.6) over the wallpaper; windows are #1E1E20 with a
+ * 0.5 px light edge; the highlight is #2E7CF6; menu bar text is 13 px with a bold app name.
+ * ------------------------------------------------------------------------------------------- */
+.tictac-desktop {
+  --tt-wall: #0b0c0d;
+  --tt-wall-a: #8c0f2c;
+  --tt-wall-b: #0f6b58;
+  --tt-wall-c: #a5651c;
+  --tt-wall-line: rgba(255, 255, 255, 0.035);
+  --tt-bar: rgba(22, 22, 24, 0.42);
+  --tt-bar-ink: #ffffff;
+  --tt-menu: rgba(38, 38, 40, 0.8);
+  --tt-menu-edge: rgba(255, 255, 255, 0.14);
+  --tt-ink: #f5f5f7;
+  --tt-ink-2: rgba(235, 235, 245, 0.62);
+  --tt-ink-3: rgba(235, 235, 245, 0.36);
+  --tt-highlight: #2e7cf6;
+  --tt-highlight-ink: #ffffff;
+  --tt-window: #1e1e20;
+  --tt-window-edge: rgba(255, 255, 255, 0.16);
+  --tt-titlebar: #252527;
+  --tt-sidebar: rgba(44, 44, 47, 0.62);
+  --tt-hairline: rgba(255, 255, 255, 0.08);
+  --tt-control: rgba(255, 255, 255, 0.08);
+  --tt-control-on: rgba(255, 255, 255, 0.18);
+  --tt-selection: rgba(255, 255, 255, 0.1);
+  --tt-dock: rgba(48, 48, 52, 0.36);
+  --tt-dock-edge: rgba(255, 255, 255, 0.16);
+  --tt-tooltip: rgba(38, 38, 40, 0.86);
+  --tt-red: #ff5f57;
+  --tt-yellow: #febc2e;
+  --tt-green: #28c840;
+  --tt-light-off: rgba(255, 255, 255, 0.16);
+  --tt-shadow: 0 24px 70px rgba(0, 0, 0, 0.55), 0 0 0 0.5px rgba(0, 0, 0, 0.6);
+  --tt-shadow-inactive: 0 12px 36px rgba(0, 0, 0, 0.4), 0 0 0 0.5px rgba(0, 0, 0, 0.5);
+  /* Document tiles (Files): one gradient per project, in order. */
+  --tt-doc-1: #c2183f;
+  --tt-doc-2: #1f9a7c;
+  --tt-doc-3: #3c55c9;
+  --tt-doc-4: #d0922e;
+  --tt-doc-5: #9a3fc6;
+  --tt-doc-6: #9a9ea3;
+  /* App icons (drawn for the site; nobody's icons). */
+  --tt-icon-files-a: #5ab0ff;
+  --tt-icon-files-b: #1a6ee8;
+  --tt-icon-orchard-a: #43d1b0;
+  --tt-icon-orchard-b: #138a72;
+  --tt-icon-dark-a: #3a3a3c;
+  --tt-icon-dark-b: #161617;
+  --tt-icon-graphite-a: #6b6b70;
+  --tt-icon-graphite-b: #3a3a3e;
+  --tt-icon-paper-a: #ffffff;
+  --tt-icon-paper-b: #e7e7ea;
+  --tt-icon-cv: #d7263d;
+  --tt-icon-mail-a: #4fb4ff;
+  --tt-icon-mail-b: #1769e0;
+  --tt-icon-mint-a: #3ee6a8;
+  --tt-icon-mint-b: #12a874;
+  --tt-icon-indigo-a: #6a7bff;
+  --tt-icon-indigo-b: #3340d6;
+  --tt-icon-trash-a: #8b5a52;
+  --tt-icon-trash-b: #5c3731;
+  --tt-icon-cherry-a: #ff4b5f;
+  --tt-icon-cherry-b: #c8102e;
+  /* Fixed whites and blacks (the same in both themes): marks on tiles, the login's ink. */
+  --tt-white: #ffffff;
+  --tt-white-70: rgba(255, 255, 255, 0.7);
+  --tt-white-55: rgba(255, 255, 255, 0.55);
+  --tt-white-40: rgba(255, 255, 255, 0.4);
+  --tt-white-25: rgba(255, 255, 255, 0.25);
+  --tt-black-25: rgba(0, 0, 0, 0.25);
+  --tt-avatar-a: #2ec0a0;
+  --tt-avatar-b: #0d5446;
+  color: var(--tt-ink);
+  font-family: var(--font-sf-text), -apple-system, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+:root[data-theme="light"] .tictac-desktop {
+  --tt-wall: #f1ede8;
+  --tt-wall-a: #f2a3b3;
+  --tt-wall-b: #9fd9c9;
+  --tt-wall-c: #f2cf9a;
+  --tt-wall-line: rgba(0, 0, 0, 0.035);
+  --tt-bar: rgba(246, 246, 248, 0.55);
+  --tt-bar-ink: #1d1d1f;
+  --tt-menu: rgba(240, 240, 242, 0.82);
+  --tt-menu-edge: rgba(0, 0, 0, 0.12);
+  --tt-ink: #1d1d1f;
+  --tt-ink-2: rgba(60, 60, 67, 0.7);
+  --tt-ink-3: rgba(60, 60, 67, 0.42);
+  --tt-window: #f6f6f7;
+  --tt-window-edge: rgba(0, 0, 0, 0.14);
+  --tt-titlebar: #ececee;
+  --tt-sidebar: rgba(232, 232, 236, 0.7);
+  --tt-hairline: rgba(0, 0, 0, 0.09);
+  --tt-control: rgba(0, 0, 0, 0.06);
+  --tt-control-on: rgba(0, 0, 0, 0.12);
+  --tt-selection: rgba(0, 0, 0, 0.07);
+  --tt-dock: rgba(246, 246, 248, 0.42);
+  --tt-dock-edge: rgba(255, 255, 255, 0.55);
+  --tt-tooltip: rgba(246, 246, 248, 0.9);
+  --tt-light-off: rgba(0, 0, 0, 0.14);
+  --tt-shadow: 0 24px 70px rgba(0, 0, 0, 0.22), 0 0 0 0.5px rgba(0, 0, 0, 0.22);
+  --tt-shadow-inactive: 0 12px 36px rgba(0, 0, 0, 0.14), 0 0 0 0.5px rgba(0, 0, 0, 0.18);
+}
+
+/* The wallpaper: soft cherry, teal and amber light over dark, with faint contour lines. Original. */
+.tictac-wallpaper {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-radial-gradient(
+      ellipse 140% 90% at 70% 120%,
+      transparent 0 22px,
+      var(--tt-wall-line) 22px 23px
+    ),
+    radial-gradient(ellipse 55% 60% at 12% 88%, var(--tt-wall-a), transparent 70%),
+    radial-gradient(ellipse 45% 50% at 92% 6%, var(--tt-wall-b), transparent 70%),
+    radial-gradient(ellipse 40% 35% at 62% 104%, var(--tt-wall-c), transparent 70%),
+    var(--tt-wall);
+}
+
+/* Materials. */
+.tictac-menubar-glass {
+  background: var(--tt-bar);
+}
+.tictac-material {
+  -webkit-backdrop-filter: blur(30px) saturate(1.6);
+  backdrop-filter: blur(30px) saturate(1.6);
+}
+.tictac-menubar {
+  color: var(--tt-bar-ink);
+  font-size: 13px;
+  letter-spacing: -0.003em;
+}
+.tictac-menu {
+  background: var(--tt-menu);
+  -webkit-backdrop-filter: blur(40px) saturate(1.6);
+  backdrop-filter: blur(40px) saturate(1.6);
+  box-shadow:
+    0 0 0 0.5px var(--tt-menu-edge),
+    0 12px 32px rgba(0, 0, 0, 0.35);
+  border-radius: 8px;
+  font-size: 13px;
+}
+.tictac-menu-item {
+  display: flex;
+  height: 22px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 0 10px;
+  border-radius: 4px;
+  white-space: nowrap;
+  color: var(--tt-ink);
+  outline: none;
+}
+.tictac-menu-item:hover,
+.tictac-menu-item[data-hand-hover],
+.tictac-menu-item:focus-visible,
+.tictac-menu-item[data-active] {
+  background: var(--tt-highlight);
+  color: var(--tt-highlight-ink);
+}
+.tictac-menu-item:disabled,
+.tictac-menu-item[aria-disabled="true"] {
+  color: var(--tt-ink-3);
+  background: none;
+}
+.tictac-menu-key {
+  color: var(--tt-ink-3);
+  font-size: 12px;
+}
+.tictac-menu-item:hover .tictac-menu-key,
+.tictac-menu-item[data-hand-hover] .tictac-menu-key,
+.tictac-menu-item:focus-visible .tictac-menu-key {
+  color: inherit;
+}
+.tictac-bar-button {
+  display: inline-flex;
+  height: 22px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  border-radius: 4px;
+  outline: none;
+}
+.tictac-bar-button:hover,
+.tictac-bar-button[data-hand-hover],
+.tictac-bar-button:focus-visible,
+.tictac-bar-button[aria-expanded="true"] {
+  background: rgba(127, 127, 127, 0.22);
+}
+
+/* Windows. */
+.tictac-window {
+  background: var(--tt-window);
+  border-radius: 12px;
+  box-shadow: var(--tt-shadow);
+  outline: 0.5px solid var(--tt-window-edge);
+  outline-offset: -0.5px;
+  overflow: hidden;
+  color: var(--tt-ink);
+  font-size: 13px;
+}
+.tictac-window[data-focused="false"] {
+  box-shadow: var(--tt-shadow-inactive);
+}
+.tictac-sidebar {
+  background: var(--tt-sidebar);
+  -webkit-backdrop-filter: blur(30px) saturate(1.6);
+  backdrop-filter: blur(30px) saturate(1.6);
+}
+
+/* Traffic lights: colour when the window is focused or the group is hovered; glyphs on hover. */
+.tictac-light {
+  display: inline-flex;
+  width: 12px;
+  height: 12px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--tt-light-off);
+  color: rgba(0, 0, 0, 0.6);
+  outline: none;
+}
+.tictac-light svg {
+  width: 8px;
+  height: 8px;
+  opacity: 0;
+  stroke-width: 3;
+}
+.tictac-window[data-focused="true"] .tictac-light[data-light="close"],
+.tictac-lights:hover .tictac-light[data-light="close"],
+.tictac-lights[data-hand-hover] .tictac-light[data-light="close"] {
+  background: var(--tt-red);
+}
+.tictac-window[data-focused="true"] .tictac-light[data-light="min"],
+.tictac-lights:hover .tictac-light[data-light="min"],
+.tictac-lights[data-hand-hover] .tictac-light[data-light="min"] {
+  background: var(--tt-yellow);
+}
+.tictac-window[data-focused="true"] .tictac-light[data-light="zoom"],
+.tictac-lights:hover .tictac-light[data-light="zoom"],
+.tictac-lights[data-hand-hover] .tictac-light[data-light="zoom"] {
+  background: var(--tt-green);
+}
+.tictac-lights:hover .tictac-light svg,
+.tictac-lights[data-hand-hover] .tictac-light svg,
+.tictac-light:focus-visible svg {
+  opacity: 1;
+}
+.tictac-light:focus-visible {
+  box-shadow: 0 0 0 2px var(--tt-highlight);
+}
+.tictac-light:active {
+  filter: brightness(0.8);
+}
+
+/* Toolbar and sidebar controls inside windows. */
+.tictac-control {
+  display: inline-flex;
+  height: 28px;
+  min-width: 28px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  color: var(--tt-ink-2);
+  outline: none;
+}
+.tictac-control:hover,
+.tictac-control[data-hand-hover] {
+  background: var(--tt-control);
+}
+.tictac-control:focus-visible {
+  box-shadow: 0 0 0 2px var(--tt-highlight);
+}
+.tictac-control[aria-pressed="true"] {
+  background: var(--tt-control-on);
+  color: var(--tt-ink);
+}
+.tictac-control:disabled {
+  opacity: 0.35;
+}
+
+/* The dock. */
+/* Three parts (rounded ends that move out, a middle that stretches): radius and edges per part. */
+.tictac-dock {
+  background: var(--tt-dock);
+  -webkit-backdrop-filter: blur(30px) saturate(1.6);
+  backdrop-filter: blur(30px) saturate(1.6);
+  border: 0.5px solid var(--tt-dock-edge);
+}
+.tictac-dock[data-part="left"] {
+  border-right: 0;
+  border-radius: 20px 0 0 20px;
+}
+.tictac-dock[data-part="mid"] {
+  border-left: 0;
+  border-right: 0;
+}
+.tictac-dock[data-part="right"] {
+  border-left: 0;
+  border-radius: 0 20px 20px 0;
+}
+.tictac-tooltip {
+  background: var(--tt-tooltip);
+  color: var(--tt-ink);
+  -webkit-backdrop-filter: blur(30px) saturate(1.6);
+  backdrop-filter: blur(30px) saturate(1.6);
+  box-shadow: 0 0 0 0.5px var(--tt-menu-edge);
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+/* App icons: a rounded square (squircle-ish radius) with a gradient and a soft top light. */
+.tictac-icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 22.5%;
+  box-shadow:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.35),
+    0 1px 2px rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+}
+.tictac-icon::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.18), transparent 50%);
+  pointer-events: none;
+}
+
+/* A project's document in Files. */
+.tictac-doc {
+  position: relative;
+  border-radius: 6px;
+  box-shadow:
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.18),
+    0 2px 6px rgba(0, 0, 0, 0.3);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--doc) 80%, white), var(--doc) 45%, color-mix(in srgb, var(--doc) 70%, black));
+}
+.tictac-doc[data-selected="true"] {
+  box-shadow:
+    0 0 0 3px var(--tt-window),
+    0 0 0 5px var(--tt-ink-3);
+}
+
+/* The login screen. */
+.tictac-avatar {
+  background: radial-gradient(circle at 35% 30%, var(--tt-avatar-a), var(--tt-avatar-b));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.tictac-field {
+  background: rgba(255, 255, 255, 0.22);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  color: #ffffff;
+}
+
+/* Sleep: the screen dims to black. */
+.tictac-sleep {
+  background: #000000;
+}
+
+/* Menus appear at once with a 120 ms fade (no slide). */
+@keyframes tictac-menu-in {
+  from {
+    opacity: 0;
+  }
+}
+.tictac-menu-in {
+  animation: tictac-menu-in 120ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tictac-menu-in {
+    animation: none;
+  }
+}

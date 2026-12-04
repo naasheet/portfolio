@@ -430,3 +430,114 @@ Frames: `R2.12_tony_01` (Raising the camera), `R2.6_joystation_01` (Picking up t
   moves and the canvas half stay. When an interface has its own scrolling windows, drop the
   document scroll inside the shell.
 - Always-dark interfaces bring their own colour tokens (their folders' CSS) for their screens.
+
+---
+
+## R2.3 cherry tictacOS (laptop) — part 1 of 4: the desktop (2026-12-04)
+
+Frames: `R2.3_tictacOS_01`–`06`. Nasheet: "replicate the macOS interface; almost everything should
+be like macOS" — so layout, type, materials and motion follow macOS closely, while every logo,
+icon, wallpaper and sound stays original (CLAUDE.md's R2 brand rule: the cherry stands in for the
+apple; the dock icons are drawn for the site).
+
+### Decisions (Nasheet: "go" on the plan's recommendations)
+1. **Windows outlive routes.** A window store owned by the device (`tictacos/windows.ts`), the
+   desktop mounted once in the laptop's layout; each app window renders from `content/`. The URL
+   follows the window you open (a quiet push: `navigate(…, { quiet: true })`, no page
+   transition); focusing a window doesn't navigate. The route's page stays in the HTML (visible on
+   phones until part 4, hidden on the desktop) for no-JS visitors and search engines.
+2. **Files' sidebar:** Case studies / Side projects by `hasCaseStudy`; tags are the real `domain`s.
+3. **Storage** (part 3): each area's share of skills, "skills per area", `TODO(content)` for the
+   real time split.
+4. **About This Cherry** from `profile`; the spec jokes in `content/tictacos.ts` (TODO(content)).
+5. **Terminal** (part 3): inside the laptop and on the desk ` opens the Terminal window; the drawer
+   stays elsewhere; phones keep /terminal.
+6. **Dock out-links:** Mail → /contact, Smokify → /music, JoyStation → /arcade, Tony → put the laptop
+   down, then the camera; CV → the résumé PDF (a new tab for now; Orchard in part 2).
+7. **Both themes now:** dark from the board, light is the proposal.
+
+### Done
+- **Desktop** (`tictacos/Desktop.tsx`): the wallpaper (original: cherry, teal and amber light over
+  near-black with faint contour lines; a daylight version), the menu bar, the windows, the dock,
+  and the login / boot / sleep screens. Route → window: /work Files, /work/[slug] Orchard on that
+  case study, /skills About This Cherry, /work?app=terminal Terminal.
+- **Menu bar** (`MenuBar.tsx`, `Menus.tsx`): 28 px, 13 px text, blurred and saturated glass (on
+  its own layer, so the menus' blur sees the desktop). The cherry menu (About This Cherry; System
+  Settings and Recent Items disabled until part 3; Force Quit closes every window; Sleep; Restart
+  replays boot → login; Put the laptop down, Esc). The front app's bold name and its menus (Files:
+  File Edit View Go Window Help; Orchard adds History and Bookmarks; Terminal has Shell), each with
+  real items (Close Window ⌘W, Minimise ⌘M, Zoom, Bring All to Front, the open windows, Go ›
+  Projects, History Back / Forward, Help › Keyboard Shortcuts) or disabled ones until their part.
+  Menus open on press, switch on hover once one is open, ← → between menus, ↑ ↓ items, Return
+  picks, Esc closes (without putting the laptop down); 120 ms fade, highlight #2E7CF6. Status
+  items: now playing (when music is on; click plays / pauses), battery, Wi-Fi, Spotlight (part 3,
+  disabled), Control Centre (Dark appearance, Sound, Hand mode: the real toggles), and the clock
+  ("Fri 4 Dec 23:29" in my time zone, written each minute without re-rendering).
+- **Windows** (`Window.tsx`): 12 px corners, #1E1E20 with a 0.5 px edge (light: #F6F6F7), a heavy
+  shadow when focused and a lighter one when not; traffic lights in colour only while focused or
+  hovered, glyphs on hover; drag by the title bar (constrained to the desktop); double-click the
+  title bar or the green light zooms. Motion from the board: open from 94% on a spring (stiffness
+  420, damping 32), close in 180 ms, minimise as a simple genie (scaleY first, then into its dock
+  icon, 420 ms). Two layers so the drag and the motion never share a transform. ⌘W, ⌘M, ⌥⌘⎋.
+- **Dock** (`Dock.tsx`, `TictacIcon.tsx`): Files, Orchard, Terminal, About This Cherry, CV, Mail,
+  Smokify, JoyStation, Tony | Put the laptop down, Trash. 50 px icons, magnification up to 1.55×
+  with a cosine falloff over two icons, the neighbours moving aside and the glass stretching
+  (transforms only, no React state on pointer moves); labels above; running apps get a dot;
+  launching bounces twice (2 × 220 ms). Reduced motion: none of that.
+- **Files** (part 1 of it): the sidebar (Projects, Case studies, Side projects; Recents and
+  Downloads dimmed; Nasheet's Laptop; tags), the toolbar (back / forward, Projects, icons / list,
+  share, search: list, share and search later), the four real projects as documents in their
+  board colours, click to select (blue name), double-click or Return opens (a case study in
+  Orchard, else the live site / repo), and the footer "4 items · 1 case study · …".
+- **About This Cherry:** the small fixed window: the red cherry tile, name, title, Chip / Memory
+  (years active) / Startup disk / Based in / Serial (my degree), More Info… (part 3), the legal
+  line.
+- **Orchard** (part 1 of it): the browser window with back / forward and the address bar showing
+  the real route; inside, the project's title and summary and a line that the case study comes
+  next. **Terminal:** the site's terminal in a window (same session and history as the drawer).
+- **Login** (deferred from R2.2): after the first visit's boot and after Restart: the date and a
+  96 px clock over the blurred wallpaper, the avatar, my name, "Press Return", "Guest login · no
+  password"; it logs in by itself 500 ms after it shows (Return or a click skips), then the route's
+  window springs open. No menu bar or dock behind it.
+- **Sleep:** the screen goes black; a click or any key wakes it (and that key does nothing else).
+- **Shell:** the generic device bar is hidden on the laptop from 768 px (the menu bar replaces it).
+- **`navigate(…, { quiet: true })`** (`pageTransition.ts`): a push that leaves the page where it
+  is (no exit, no enter, no scroll placement); the template takes it.
+
+### Found in QA
+- **Tailwind's default palette is off** in this project (`--color-*: initial`): `bg-white/70`,
+  `text-white` and friends silently do nothing. Device interfaces use their own tokens
+  (`--tt-white-70` …) through `bg-[var(--…)]`.
+- **A `backdrop-filter` (or `filter`) element is a backdrop root:** a blurred child inside it only
+  blurs that element. The menu bar's glass is a separate layer, and the dock has no filtered parent.
+
+### Checked (production build, headless Chromium)
+- `typecheck`, `lint`, `test` (175), `build`; no page errors; console: three's `THREE.Clock` only.
+- `/work` loads into the desktop with Files focused (screenshot, dark and light). Dock → About This
+  Cherry: URL `/skills`, Files inactive (grey lights), menu bar "About This Cherry" (screenshot).
+  The cherry menu (screenshot); Esc closes it and stays on `/skills`. ⌘M minimises About (opacity
+  0, genie into the dock). Dock → Files: URL `/work`, "Files". Dragging the title bar moved Files
+  100 px. Dock hover magnifies with the label above (screenshot).
+- **Desk → laptop, first visit:** boot, then the login at ~2.35 s (screenshot, matches frame 4),
+  gone by ~3.8 s with Files open. Sleep → black; Esc wakes and stays on `/work`.
+- **390:** the old Work page, no tictacOS, no sideways scroll. **Reduced motion:** windows appear
+  with no transform (opacity only), no magnification or bounce.
+- First-load JS on `/`: **216.8 KB** (+0.1; tictacOS loads with the laptop's routes).
+
+### Left (parts 2–4)
+- **Part 2:** Files' list view, keyboard selection (arrows), Quick Look on Space ("Open in
+  Orchard"), Recents; Orchard with the existing case-study page inside (scrolling in the window:
+  the reading progress, contents and count-ups adapted to a scroll container), and the résumé PDF
+  in Orchard (CV in the dock).
+- **Part 3:** System Settings with the Storage view (More Info…, the cherry menu's System
+  Settings), Spotlight (⌘ Space; search across projects, routes, skills and commands; Return opens
+  the top hit), notifications (top right, out after 5 s: Smokify, game results, cherryOS
+  messages), the Terminal key (` opens / focuses the window inside the laptop and on the desk).
+- **Part 4:** the phone layout (one full-width window, dock at the bottom, swipe up for the window
+  stack, "tap the cherry to go back to the desk"), the light theme pass, and the frame check.
+
+### [manual] for Nasheet
+- The macOS feel by eye and by hand: window drag, the spring, the genie, the dock's magnification
+  (`MAX` / `REACH` / `SLOT` in `Dock.tsx`), menu behaviour.
+- The light theme (my proposal), the wallpaper (original), the drawn dock icons.
+- The copy in `content/tictacos.ts`, especially About's "Chip" and "Memory" jokes.
