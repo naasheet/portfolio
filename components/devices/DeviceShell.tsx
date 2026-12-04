@@ -15,8 +15,18 @@ import { peekDeskOpen } from "@/lib/motion/pageTransition";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { PhoneStage } from "./cherryos/PhoneStage";
-import { BOOT_KEY, closeMove, moveKind, openMove, type MoveContext } from "./moves";
+import { JoyStationStage } from "./joystation/JoyStationStage";
+import {
+  BOOT_KEY,
+  closeMove,
+  moveKind,
+  openMove,
+  REDUCED_FADE,
+  type MoveContext,
+} from "./moves";
+import { SmokifyStage } from "./smokify/SmokifyStage";
 import { LaptopStage } from "./tictacos/LaptopStage";
+import { TonyStage } from "./tony/TonyStage";
 
 /**
  * The one shell every device interface mounts into (R2.2). Each device's route group has a layout
@@ -33,17 +43,22 @@ import { LaptopStage } from "./tictacos/LaptopStage";
  *
  * - **From the desk** (`peekDeskOpen()`, set by navigate()): the device's move. A load, a reload,
  *   Forward, or a link from another page shows it already open.
- * - **Opaque screens:** the laptop and the phone (and every device below 768 px) have an opaque
- *   screen behind the page; once it covers the view the canvas stops drawing (`ui.canvasCovered`).
- * - **Reduced motion:** no moves; the template's 200 ms fade both ways.
+ * - **`overlay`** (part 3, the camera's Tony): no route; mounted over the desk by CameraSlot from
+ *   the store's `device.overlay`, always opened from the desk, closed in place (closeDevice).
+ * - **Opaque screens:** every device has an opaque screen behind its page; once it covers the
+ *   view the canvas stops drawing (`ui.canvasCovered`).
+ * - **Reduced motion:** no moves; the template's 200 ms fade both ways (the overlay fades itself).
  *
  * Until each interface exists (R2.3–R2.6) the old page renders inside, scrolling the document.
  */
 export function DeviceShell({
   device,
+  overlay = false,
   children,
 }: {
   device: DeviceId;
+  /** Shown over the desk with no route (the camera's Tony). */
+  overlay?: boolean;
   children: ReactNode;
 }) {
   const d = devices[device];
@@ -62,29 +77,31 @@ export function DeviceShell({
     if (!content || !stage) return;
     const ui = useStore.getState().ui;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const kind = moveKind(device);
-    const opaque = kind !== "fade";
+    // Reduced motion: routes get the template's fade; the overlay has no template, so it fades.
+    const kind = reduced ? "fade" : moveKind(device);
     let closing = false;
     const ctx: MoveContext = {
       content,
       stage,
       device,
       boot: kind === "laptop" && storage.get(BOOT_KEY) !== "1",
+      fade: reduced ? REDUCED_FADE : undefined,
       onCovered: () => {
-        if (opaque && !closing) ui.setCanvasCovered(true);
+        if (!closing) ui.setCanvasCovered(true);
       },
     };
 
     let open: gsap.core.Timeline | null = null;
     let close: gsap.core.Timeline | null = null;
-    if (peekDeskOpen() && !reduced) {
+    if ((overlay || peekDeskOpen()) && !(reduced && !overlay)) {
       open = openMove(kind, ctx);
       if (ctx.boot) storage.set(BOOT_KEY, "1");
-    } else if (opaque) {
+      if (kind === "fade") open.call(ctx.onCovered);
+    } else {
       ui.setCanvasCovered(true);
     }
 
-    const closer = reduced
+    const closer = reduced && !overlay
       ? null
       : () =>
           new Promise<void>((resolve) => {
@@ -108,12 +125,10 @@ export function DeviceShell({
       setDeviceCloser(null);
       ui.setCanvasCovered(false);
       // Back mid-move, or an Activity hiding this route: leave nothing half-way.
-      gsap.set(content, { clearProps: "opacity" });
+      gsap.set(content, { clearProps: "opacity,transform" });
       gsap.set(stage.querySelectorAll("[data-move]"), { clearProps: "all" });
     };
-  }, [device]);
-
-  const fullScreen = device === "laptop" || device === "phone";
+  }, [device, overlay]);
 
   return (
     <div
@@ -123,28 +138,24 @@ export function DeviceShell({
       aria-label={d.name}
       data-device-shell={device}
       data-app={app?.id}
-      className="outline-none"
+      className={cn("outline-none", overlay && "pointer-events-auto fixed inset-0")}
     >
       {/* The moves' stage (part 2): under the page, over the canvas. */}
       <div ref={stageRef} aria-hidden className="pointer-events-none fixed inset-0 z-0">
         {device === "laptop" ? <LaptopStage /> : null}
         {device === "phone" ? <PhoneStage /> : null}
+        {device === "camera" ? <TonyStage /> : null}
+        {device === "controller" ? <JoyStationStage /> : null}
+        {device === "speaker" ? <SmokifyStage /> : null}
         <div
           data-move="grow"
           className="invisible fixed inset-0 rounded-card border border-border-default bg-surface-solid opacity-0"
         />
       </div>
 
-      <div ref={contentRef} className="relative z-10">
-        {/* The device's screen: opaque behind the page (all devices on phones). */}
-        <div
-          aria-hidden
-          data-device-screen
-          className={cn(
-            "fixed inset-0 -z-10 bg-bg-base",
-            !fullScreen && "hidden max-md:block",
-          )}
-        />
+      <div ref={contentRef} className={cn("z-10", overlay ? "absolute inset-0" : "relative")}>
+        {/* The device's screen: opaque behind the page. */}
+        <div aria-hidden data-device-screen className="fixed inset-0 -z-10 bg-bg-base" />
         <div className="device-bar pointer-events-none fixed inset-x-0 top-0 z-10 flex items-center justify-between gap-4">
           <p className="glass pointer-events-auto flex h-11 min-w-0 items-center gap-2 rounded-chip pr-4 pl-1.5 lg:h-12">
             <AppIcon icon={d.icon} size="sm" />

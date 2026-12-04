@@ -27,7 +27,7 @@ export type RoomObjectId =
 /**
  * What clicking the object does: open its device (R2.2: content/devices.ts, at the device's
  * route), or an in-place action. `none`: decorative (the mouse; the posters until their cards,
- * R2.5). The camera stays `hand` until Tony (R2.12).
+ * R2.5). The camera opens Tony, an overlay with no route (R2.2 part 3).
  */
 export type RoomOpens =
   | { kind: "device"; device: DeviceId }
@@ -199,9 +199,9 @@ export const roomObjects: readonly RoomObject[] = [
     noun: "the camera",
     icon: "tony",
     line: "Viewfinder starts Hand mode.",
-    where: "Hand mode",
-    cta: "Start Hand mode",
-    opens: { kind: "hand" },
+    where: "Tony",
+    cta: "Open Tony",
+    opens: { kind: "device", device: "camera" },
     keys: ["H"],
     share: 0.05,
     phone: { x: 1.6, z: 1.3, scale: 0.85 },

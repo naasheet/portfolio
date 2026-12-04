@@ -1,0 +1,90 @@
+/*
+ * Tony's own colours (R2: device interfaces keep their tokens, defined once in their folder;
+ * plain global CSS with a `tony-` prefix: the Turbopack rule sends every .css through Tailwind as
+ * global CSS, so CSS Modules aren't available here). Tony is always dark. R2.2 uses the eyecup and
+ * a placeholder viewfinder; R2.12 brings the camera (and Barlow).
+ */
+.tony-tokens {
+  --tony-black: #000000;
+  --tony-ink: #ffffff;
+  --tony-ink-soft: rgba(255, 255, 255, 0.7);
+  --tony-line: rgba(255, 255, 255, 0.4);
+  --tony-orange: #ff8a1e;
+}
+
+/*
+ * The eyecup: a 1024 px square of black with a soft round hole (24 px radius) in the middle. The
+ * shell scales it (transform only): ×35 the hole is wider than the view (just the corners are
+ * dark), ×1.7 it's a pinhole and the black still covers the view's corners.
+ */
+.tony-eyecup {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: 1024px;
+  height: 1024px;
+  margin: -512px 0 0 -512px;
+  background: radial-gradient(
+    circle at center,
+    transparent 0,
+    transparent 24px,
+    var(--tony-black) 40px
+  );
+  will-change: transform, opacity;
+}
+
+.tony-black {
+  position: fixed;
+  inset: 0;
+  background: var(--tony-black);
+}
+
+/* The placeholder viewfinder (until R2.12): black, the four focus corners, one line, Hand mode. */
+.tony-viewfinder {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  background: var(--tony-black);
+  color: var(--tony-ink);
+}
+
+.tony-corner {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  /* Sides come from border-*-2 utilities (unlayered widths here would override them). */
+  border-color: var(--tony-ink);
+}
+
+.tony-line {
+  max-width: 28rem;
+  padding: 0 24px;
+  text-align: center;
+  color: var(--tony-ink-soft);
+}
+
+.tony-button {
+  height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--tony-line);
+  border-radius: 999px;
+  color: var(--tony-ink);
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+.tony-button:hover,
+.tony-button[data-hand-hover] {
+  border-color: var(--tony-orange);
+}
+.tony-button:active {
+  transform: scale(0.97);
+}
+.tony-button:focus-visible {
+  outline: 2px solid var(--tony-orange);
+  outline-offset: 2px;
+}

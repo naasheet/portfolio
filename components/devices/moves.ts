@@ -7,24 +7,26 @@
  *
  * The canvas half runs from the route (canvas/RouteMorph.tsx): the laptop's camera dolly
  * (0–600 ms) and the phone's particles fading as it lifts. Timings are the frames':
- * stuff/reference/r2/R2.3_tictacOS_01 and R2.4_cherryOS_01.
+ * stuff/reference/r2/R2.3_tictacOS_01, R2.4_cherryOS_01, R2.12_tony_01, R2.6_joystation_01 and
+ * R2.5_smokify_01.
  */
 import { faceAspect, roomObjects } from "@/content/room";
 import { LAPTOP_SCREEN_FILL, type DeviceId } from "@/content/devices";
 import { gsap } from "@/lib/motion/gsap";
 import { useStore } from "@/lib/store";
 
-/** The laptop (desktop), the phone (desktop), every device below 768 px, or a plain fade. */
-export type MoveKind = "laptop" | "phone" | "grow" | "fade";
+/**
+ * Each device's own move (desktop), the shared grow below 768 px, or a plain fade (reduced
+ * motion, for the camera's overlay: routes get the template's fade there).
+ */
+export type MoveKind = "laptop" | "phone" | "camera" | "controller" | "speaker" | "grow" | "fade";
 
 /** Phones (below md), the room's phone layout breakpoint. */
 const PHONE_QUERY = "(max-width: 47.99rem)";
 
 export function moveKind(device: DeviceId): MoveKind {
   if (window.matchMedia(PHONE_QUERY).matches) return "grow";
-  if (device === "laptop") return "laptop";
-  if (device === "phone") return "phone";
-  return "fade"; // the camera, controller and speaker get their own moves in part 3
+  return device;
 }
 
 /** The first visit's boot is remembered here (tictacOS board: "First visit only"). */
@@ -67,9 +69,53 @@ export const PHONE = {
   standLean: 9,
 };
 
+export const CAMERA = {
+  /** 0–650 ms: the eyecup tightens from past the corners to a pinhole, then black. */
+  tighten: 0.55,
+  black: 0.1,
+  /** The eyecup's scale: open (only the corners dark) and a pinhole (tony.css). */
+  open: 35,
+  shut: 1.7,
+  /** The viewfinder after (the TONY wordmark goes here in R2.12). */
+  content: 0.25,
+  closeFade: 0.15,
+  closeOpen: 0.5,
+};
+
+export const CONTROLLER = {
+  /** 0–500 ms: the glow blooms where the controller sits and swells as the camera zooms past. */
+  glowIn: 0.2,
+  swell: 0.5,
+  /** The console's navy as the desk passes (from 0.35 s). */
+  navyAt: 0.35,
+  navy: 0.2,
+  /** 500–1300 ms: the streaks race in, each within its own window. */
+  streaksAt: 0.5,
+  streaksSpan: 0.8,
+  streak: 0.45,
+  contentAt: 1.3,
+  content: 0.25,
+  closeFade: 0.15,
+  closeBurst: 0.45,
+  closeNavy: 0.25,
+};
+
+export const SPEAKER = {
+  /** Rings from the speaker, staggered. */
+  ring: 0.7,
+  ringGap: 0.12,
+  /** The sheet rises after the first ring: 450 ms on a springy ease (a small overshoot). */
+  sheetAt: 0.2,
+  sheet: 0.45,
+  sheetEase: "back.out(1.1)",
+  closeSheet: 0.35,
+};
+
 export const GROW = { grow: 0.45, contentAt: 0.4, content: 0.2, closeFade: 0.15, shrink: 0.4 };
 
 const FADE = { open: 0.3, close: 0.2 };
+/** Reduced motion: a plain 200 ms cross-fade (CLAUDE.md §10). */
+export const REDUCED_FADE = 0.2;
 
 export type MoveContext = {
   content: HTMLElement;
@@ -77,6 +123,8 @@ export type MoveContext = {
   device: DeviceId;
   /** Play the laptop's boot (first visit). */
   boot: boolean;
+  /** A plain fade's length (the reduced-motion overlay uses REDUCED_FADE). */
+  fade?: number;
   /** Called once the device's screen covers the whole view (the canvas can stop drawing). */
   onCovered: () => void;
 };
@@ -139,6 +187,28 @@ function phoneOnStand(device: DeviceId) {
     x: (r.x0 + r.x1) / 2 - vw / 2,
     y: (r.y0 + r.y1) / 2 - vh / 2,
     scale: Math.max(0.05, (r.y1 - r.y0) / 898),
+  };
+}
+
+/** The object's centre on screen (or the view's centre) and its width, CSS px. */
+function objectCentre(device: DeviceId) {
+  const { w: vw, h: vh } = view();
+  const r = objectRect(device);
+  if (!r) return { x: vw / 2, y: vh / 2, w: Math.min(vw, vh) * 0.15 };
+  return { x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2, w: r.x1 - r.x0 };
+}
+
+/** A seeded spread for the streaks: angle, start distance, delay (fixed per index). */
+function streakPlan(i: number, count: number) {
+  const { w: vw, h: vh } = view();
+  const jitter = (n: number) => ((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1 + 1) % 1;
+  const angle = (i / count) * Math.PI * 2 + jitter(1) * 0.4;
+  const reach = Math.hypot(vw, vh) * (0.25 + 0.3 * jitter(2));
+  return {
+    angle,
+    x: Math.cos(angle) * reach,
+    y: Math.sin(angle) * reach,
+    delay: jitter(3) * (CONTROLLER.streaksSpan - CONTROLLER.streak),
   };
 }
 
@@ -229,6 +299,70 @@ export function openMove(kind: MoveKind, ctx: MoveContext): gsap.core.Timeline {
     return tl;
   }
 
+  if (kind === "camera") {
+    const eyecup = part(stage, "eyecup");
+    const black = part(stage, "black");
+    if (!eyecup || !black) return tl.to(content, { opacity: 1, duration: FADE.open });
+    gsap.set(eyecup, { autoAlpha: 1, scale: CAMERA.open });
+    gsap.set(black, { autoAlpha: 0 });
+    tl.to(eyecup, { scale: CAMERA.shut, duration: CAMERA.tighten, ease: "power2.in" }, 0)
+      .to(black, { autoAlpha: 1, duration: CAMERA.black, ease: "none" }, CAMERA.tighten)
+      .call(ctx.onCovered, [], CAMERA.tighten + CAMERA.black)
+      .to(
+        content,
+        { opacity: 1, duration: CAMERA.content, ease: "power1.out" },
+        CAMERA.tighten + CAMERA.black,
+      )
+      .set([eyecup, black], { autoAlpha: 0 });
+    return tl;
+  }
+
+  if (kind === "controller") {
+    const glow = part(stage, "glow");
+    const navy = part(stage, "navy");
+    const streaks = [...stage.querySelectorAll<HTMLElement>('[data-move="streak"]')];
+    if (!glow || !navy) return tl.to(content, { opacity: 1, duration: FADE.open });
+    const at = objectCentre(ctx.device);
+    gsap.set(glow, { autoAlpha: 0, x: at.x, y: at.y, scale: Math.max(0.3, at.w / 260) });
+    gsap.set(navy, { autoAlpha: 0 });
+    tl.to(glow, { autoAlpha: 1, duration: CONTROLLER.glowIn, ease: "power1.out" }, 0)
+      .to(glow, { scale: 8, duration: CONTROLLER.swell, ease: "power2.in" }, 0)
+      .to(navy, { autoAlpha: 1, duration: CONTROLLER.navy, ease: "none" }, CONTROLLER.navyAt)
+      .set(glow, { autoAlpha: 0 }, CONTROLLER.navyAt + CONTROLLER.navy)
+      .call(ctx.onCovered, [], CONTROLLER.navyAt + CONTROLLER.navy);
+    streaks.forEach((el, i) => {
+      const p = streakPlan(i, streaks.length);
+      const start = CONTROLLER.streaksAt + p.delay;
+      gsap.set(el, { autoAlpha: 0, x: p.x, y: p.y, rotation: (p.angle * 180) / Math.PI, scaleX: 0.4 });
+      tl.to(el, { autoAlpha: 1, duration: 0.08, ease: "none" }, start)
+        .to(el, { x: 0, y: 0, scaleX: 1, duration: CONTROLLER.streak, ease: "power3.in" }, start)
+        .to(el, { scaleX: 0, autoAlpha: 0, duration: 0.12, ease: "power1.in" }, start + CONTROLLER.streak);
+    });
+    tl.to(content, { opacity: 1, duration: CONTROLLER.content, ease: "power1.out" }, CONTROLLER.contentAt)
+      .set(navy, { autoAlpha: 0 }, CONTROLLER.contentAt + CONTROLLER.content);
+    return tl;
+  }
+
+  if (kind === "speaker") {
+    const rings = [...stage.querySelectorAll<HTMLElement>('[data-move="ring"]')];
+    const at = objectCentre(ctx.device);
+    const { h: vh } = view();
+    rings.forEach((ring, i) => {
+      gsap.set(ring, { autoAlpha: 0, x: at.x, y: at.y, scale: Math.max(0.2, at.w / 100) });
+      tl.to(ring, { autoAlpha: 0.9, duration: 0.08, ease: "none" }, i * SPEAKER.ringGap)
+        .to(
+          ring,
+          { scale: (at.w / 100) * 5, autoAlpha: 0, duration: SPEAKER.ring, ease: "power2.out" },
+          i * SPEAKER.ringGap + 0.08,
+        );
+    });
+    gsap.set(content, { opacity: 1, y: vh });
+    tl.to(content, { y: 0, duration: SPEAKER.sheet, ease: SPEAKER.sheetEase }, SPEAKER.sheetAt)
+      .call(ctx.onCovered, [], SPEAKER.sheetAt + SPEAKER.sheet)
+      .set(content, { clearProps: "transform" }, SPEAKER.sheetAt + SPEAKER.sheet);
+    return tl;
+  }
+
   if (kind === "grow") {
     const surface = part(stage, "grow");
     if (!surface) return tl.to(content, { opacity: 1, duration: FADE.open });
@@ -240,7 +374,7 @@ export function openMove(kind: MoveKind, ctx: MoveContext): gsap.core.Timeline {
     return tl;
   }
 
-  return tl.to(content, { opacity: 1, duration: FADE.open, ease: "power1.out" });
+  return tl.to(content, { opacity: 1, duration: ctx.fade ?? FADE.open, ease: "power1.out" });
 }
 
 export function closeMove(kind: MoveKind, ctx: MoveContext): gsap.core.Timeline {
@@ -299,6 +433,44 @@ export function closeMove(kind: MoveKind, ctx: MoveContext): gsap.core.Timeline 
     return tl;
   }
 
+  if (kind === "camera") {
+    const eyecup = part(stage, "eyecup");
+    const black = part(stage, "black");
+    if (!eyecup || !black) return tl.to(content, { opacity: 0, duration: FADE.close });
+    gsap.set(black, { autoAlpha: 1 });
+    gsap.set(eyecup, { autoAlpha: 1, scale: CAMERA.shut });
+    return tl
+      .to(content, { opacity: 0, duration: CAMERA.closeFade, ease: "power1.in" })
+      .set(black, { autoAlpha: 0 })
+      .to(eyecup, { scale: CAMERA.open, duration: CAMERA.closeOpen, ease: "power2.out" })
+      .set(eyecup, { autoAlpha: 0 });
+  }
+
+  if (kind === "controller") {
+    const navy = part(stage, "navy");
+    const streaks = [...stage.querySelectorAll<HTMLElement>('[data-move="streak"]')];
+    if (!navy) return tl.to(content, { opacity: 0, duration: FADE.close });
+    gsap.set(navy, { autoAlpha: 1 });
+    tl.to(content, { opacity: 0, duration: CONTROLLER.closeFade, ease: "power1.in" });
+    const burst = tl.duration();
+    streaks.forEach((el, i) => {
+      const p = streakPlan(i, streaks.length);
+      gsap.set(el, { autoAlpha: 0, x: 0, y: 0, rotation: (p.angle * 180) / Math.PI, scaleX: 1 });
+      tl.to(el, { autoAlpha: 1, duration: 0.06, ease: "none" }, burst + p.delay * 0.3)
+        .to(
+          el,
+          { x: p.x, y: p.y, scaleX: 0.3, autoAlpha: 0, duration: CONTROLLER.closeBurst, ease: "power3.out" },
+          burst + p.delay * 0.3,
+        );
+    });
+    return tl.to(navy, { autoAlpha: 0, duration: CONTROLLER.closeNavy, ease: "none" }, burst + 0.15);
+  }
+
+  if (kind === "speaker") {
+    const { h: vh } = view();
+    return tl.to(content, { y: vh, duration: SPEAKER.closeSheet, ease: "power2.in" });
+  }
+
   if (kind === "grow") {
     const surface = part(stage, "grow");
     if (!surface) return tl.to(content, { opacity: 0, duration: FADE.close });
@@ -316,5 +488,5 @@ export function closeMove(kind: MoveKind, ctx: MoveContext): gsap.core.Timeline 
       .to(surface, { autoAlpha: 0, duration: 0.1, ease: "none" });
   }
 
-  return tl.to(content, { opacity: 0, duration: FADE.close, ease: "power1.in" });
+  return tl.to(content, { opacity: 0, duration: ctx.fade ?? FADE.close, ease: "power1.in" });
 }

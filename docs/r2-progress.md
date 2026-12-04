@@ -347,3 +347,86 @@ Frames: `R2.3_tictacOS_01` (Opening the laptop) and `R2.4_cherryOS_01` (Picking 
   `particles.vert.glsl`), the bezel hand-off, the phone's arc and stand tilt (`PHONE` in
   `moves.ts`), the 450 ms grow on a real phone.
 - The interim full-screen phone (until R2.4) and the lock screen's red.
+
+---
+
+## R2.2 Device shell and routing — part 3 of 3 (2026-12-04) · **R2.2 done**
+
+Frames: `R2.12_tony_01` (Raising the camera), `R2.6_joystation_01` (Picking up the controller),
+`R2.5_smokify_01` (Opening the speaker).
+
+### Decisions (Nasheet: "go" on the recommendations)
+- **Tony's placeholder** until R2.12: a black viewfinder with the four focus corners, one line
+  and **Start Hand mode** (Hand mode, then the camera is put down). `H` stays Hand mode.
+- **Tony has no history entry:** Back leaves Home as usual and Tony closes with it (CameraSlot
+  drops the overlay on any route change).
+- **Always-dark devices** (Tony, JoyStation, Smokify) follow the site theme behind their pages until
+  their interfaces bring their own dark colours (theme can't be scoped to a subtree). Their moves'
+  own layers (eyecup, navy, streaks, rings) use their device tokens and are dark in both themes.
+
+### Done
+- **Camera → Tony, an overlay:** the store's `device.overlay` (`openDevice` sets it for a device
+  with no route; `closeDevice` plays the close, then clears it, no navigation; CameraSlot clears
+  it on a route change). `components/devices/CameraSlot.tsx` (persistent layer) renders
+  `CameraOverlay` → `<DeviceShell device="camera" overlay>` → `tony/Viewfinder.tsx`. The shell's
+  overlay mode: fixed over the desk, always opened with its move, a 200 ms fade under reduced
+  motion (no template there). `html[data-device]` covers the overlay too (DeviceWatcher), so the
+  nav hides; Home's text, tags and hover card fade out under any open device
+  (`html[data-device] [data-intro-fade], [data-room-overlay]`). Keys 2–6 are off while it's open.
+- **Raise to eye (desktop):** the canvas dollies into the lens (`DOLLY_AIM.lens`: the front face,
+  40% across and 30% up the camera's box, ending with the body 1.4 view widths wide; 0.65 s,
+  power2.in) while `tony/TonyStage.tsx`'s eyecup tightens (a 1024 px black square with a soft 24 px
+  hole, scale 35 → 1.7 over 0.55 s, transform only), then black (0.1 s), then the viewfinder
+  (0.25 s). Close: the viewfinder fades, the eyecup opens again (0.5 s), then the canvas dollies
+  out.
+- **Controller (desktop):** the canvas zooms straight through the controller (`DOLLY_AIM.past`,
+  0.5 s, power2.in) while `joystation/JoyStationStage.tsx`'s blue glow blooms where it sat and
+  swells; the console's navy comes in from 0.35 s; 60 streaks (blue / cyan / violet, fixed widths
+  by index) race in to the centre and collapse, each in its own window across 0.5–1.3 s; the page
+  fades in at 1.3 s. Close: the page fades, the streaks burst outward, the navy fades, then the
+  canvas pulls back.
+- **Speaker (desktop):** three mint rings ripple out from the speaker (`smokify/SmokifyStage.tsx`,
+  0.12 s apart, 0.7 s each), and the page rises as a sheet from 0.2 s: 450 ms on `back.out(1.1)`
+  (a small overshoot). Close: the sheet slides down (0.35 s), then the desk. No canvas move.
+- **Every device now has an opaque screen**, so `DEVICE_FADE` / `deskFade()` are gone: the desk is
+  at full strength under every move and the canvas pauses once a screen covers it.
+- **Phones** keep the shared grow for all five (Tony grows from the camera).
+- **Dolly** (`canvas/particles/dolly.ts`): `DOLLY_AIM` screen / lens / past; `liveDevice.aim`.
+- **Device CSS:** `tony/tony.css`, `joystation/joystation.css`, `smokify/smokify.css` (prefixed
+  global CSS, as in part 2).
+
+### Found in QA
+- **React 19 holds a Suspense reveal back ~300 ms.** With `next/dynamic` the eyecup appeared 321 ms
+  after the click (the overlay flag was set at 13 ms) even with the chunk preloaded. CameraSlot now
+  loads the module itself and renders it directly (no Suspense): 19 ms. Remember this for any
+  lazily loaded piece that must start with a canvas move.
+- The idle preload never fired on Home (the canvas draws every frame, so the browser is never
+  idle): `requestIdleCallback` now has a 2 s deadline.
+
+### Checked (production build, headless Chromium)
+- `typecheck`, `lint`, `test` (175), `build`; console: only three's `THREE.Clock` warning.
+- **Tony:** opens over `/` (URL unchanged), nav hidden, "Tony · Photo", focus trapped; eyecup at
+  19 ms, scale 35 → 1.7 by ~850 ms, black, the viewfinder from ~930 ms (screenshot); Esc: the
+  viewfinder fades, the eyecup opens 35× by ~650 ms after Esc, the overlay is gone, nav back.
+  **Back with Tony open** → `/work` (the previous page), overlay gone. **Reduced motion:** no
+  eyecup, the viewfinder at full opacity by 600 ms; Esc closes it. **390:** the card grows from the
+  camera (screenshot).
+- **Controller:** the glow at 250 ms (screenshot), navy and streaks converging at 750 ms
+  (screenshot), "JoyStation · Home" open; Esc → `/`.
+- **Speaker:** a ring and the sheet mid-rise at 300 ms (screenshot), open with no transform left;
+  Esc → `/`.
+- First-load JS on `/`: **216.7 KB** (+0.3: CameraSlot; the overlay itself loads after).
+
+### [manual] for Nasheet
+- The feel of each move by eye: the eyecup's tightening and the lens aim (`LENS` / `LENS_FILL` in
+  `dolly.ts`), the streaks (count, speed, colours in `joystation.css`), the rings and the sheet's
+  overshoot (`SPEAKER` in `moves.ts`).
+- 60 fps during the controller's 60 streaks and the eyecup on your laptops.
+- The copy: Tony's line and button (`deviceCopy.tony`), the camera's card footer "Tony" and sheet
+  button "Open Tony".
+
+### R2.2 follow-ups (for later chunks)
+- R2.3 / R2.4 / R2.5 / R2.6 / R2.12 replace each placeholder page inside its shell; the shell, the
+  moves and the canvas half stay. When an interface has its own scrolling windows, drop the
+  document scroll inside the shell.
+- Always-dark interfaces bring their own colour tokens (their folders' CSS) for their screens.

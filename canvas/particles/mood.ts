@@ -143,18 +143,20 @@ export function stopRoom(): void {
 }
 
 /**
- * Opening a device from the desk (R2.2 part 2), live: `object` the device's room object (index,
- * -1 none), `dolly` 0–1 the camera's move into the laptop's screen (Particles places the camera;
- * the shader keeps the laptop crisp and blurs the rest), `lift` 0–1 the device's particles fading
- * out while its DOM twin lifts off the desk (the phone). RouteMorph tweens it from the route.
+ * Opening a device from the desk (R2.2 parts 2–3), live: `object` the device's room object (index,
+ * -1 none), `dolly` 0–1 the camera's move toward it (Particles places the camera; the shader keeps
+ * the device crisp and blurs the rest), `aim` where that move ends (dolly.ts DOLLY_AIM: into the
+ * laptop's screen, into the camera's lens, or past the controller), `lift` 0–1 the device's
+ * particles fading out while its DOM twin lifts off the desk (the phone). RouteMorph tweens it
+ * from the route and the camera's overlay.
  */
-export const liveDevice = { object: -1, dolly: 0, lift: 0 };
+export const liveDevice = { object: -1, aim: 0, dolly: 0, lift: 0 };
 
 let deviceTween: gsap.core.Tween | null = null;
 
 /** Tween the device state, or set it (the first route, reduced motion). */
 export function deviceTo(
-  state: { object?: number; dolly?: number; lift?: number },
+  state: { object?: number; aim?: number; dolly?: number; lift?: number },
   {
     instant = false,
     duration = 0.6,
@@ -163,8 +165,9 @@ export function deviceTo(
 ): void {
   deviceTween?.kill();
   deviceTween = null;
-  const { object, ...rest } = state;
+  const { object, aim, ...rest } = state;
   if (object !== undefined) liveDevice.object = object;
+  if (aim !== undefined) liveDevice.aim = aim;
   if (instant) {
     Object.assign(liveDevice, rest);
     requestFrame();

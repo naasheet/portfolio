@@ -22,7 +22,8 @@ const SHOWN = 0.98;
 /** Every object but the plant responds to hover, focus and taps. */
 const INTERACTIVE = new Set<RoomObjectId>(roomTabOrder);
 /** Elements that keep the pointer (it isn't on the desk while over them). */
-const UI = "a, button, input, textarea, select, [role='button'], #site-nav, [data-room-sheet]";
+const UI =
+  "a, button, input, textarea, select, [role='button'], #site-nav, [data-room-sheet], [data-device-shell]";
 
 const indexOf = (id: RoomObjectId) => roomObjects.findIndex((o) => o.id === id);
 
@@ -235,7 +236,7 @@ export function RoomOverlay() {
   const sheetOpen = !mouse && touch && hot !== null && INTERACTIVE.has(hot);
 
   return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden">
+    <div data-room-overlay className="pointer-events-none absolute inset-0 overflow-hidden">
       {/* The tags and pin fade in with the intro text (R.6). */}
       <div aria-hidden data-intro-fade>
         {roomObjects.map((o, i) =>

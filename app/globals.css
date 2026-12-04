@@ -1347,6 +1347,18 @@ html[data-intro="play"] [data-intro-fade] {
   opacity: 0;
 }
 
+/*
+ * R2.2 part 3: Tony opens over Home (no route), so Home's text, tags and hover card step aside
+ * while it (or any device) is open, instead of floating over the camera's dolly.
+ */
+[data-room-overlay] {
+  transition: opacity 200ms var(--ease-out);
+}
+html[data-device] [data-intro-fade],
+html[data-device] [data-room-overlay] {
+  opacity: 0;
+}
+
 /* DotDigits (4.3, About frame): lit dots teal with a soft glow, unlit at 7%. */
 @layer components {
   .dot-digit {

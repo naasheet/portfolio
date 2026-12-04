@@ -15,12 +15,17 @@ import { useStore } from "@/lib/store";
 export function DeviceWatcher() {
   const pathname = usePathname();
   const search = useSearchParams().toString();
+  const overlay = useStore((s) => s.device.overlay);
   useLayoutEffect(() => {
     const open = deviceAt(pathname, search);
     useStore.getState().device.set(open?.device ?? null, open?.app ?? null);
-    const root = document.documentElement;
-    if (open) root.dataset.device = open.device;
-    else delete root.dataset.device;
   }, [pathname, search]);
+  // The attribute also covers an overlay device (Tony, part 3): the nav steps aside for it too.
+  useLayoutEffect(() => {
+    const shown = deviceAt(pathname, search)?.device ?? overlay;
+    const root = document.documentElement;
+    if (shown) root.dataset.device = shown;
+    else delete root.dataset.device;
+  }, [pathname, search, overlay]);
   return null;
 }

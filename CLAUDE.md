@@ -606,13 +606,17 @@ notes below (room objects, frame / pencils / mug / headphones / envelope, `uHot[
 R2, R2 wins. **R2.1 is done** (the desk, hover card v2 with app icons, phone sheet and chips).
 **R2.2 part 1 of 3 is done** (2026-12-04): route groups and `<DeviceShell>`, `content/devices.ts`
 (route → device + app, `?app=`), the store's `device` slice (DeviceWatcher), Esc / Back / the bar's
-close to the desk, the nav hidden while a device is open, a `/music` placeholder, and device routes
-keep the desk dimmed (`DEVICE_FADE`; the page shapes and R.4's focus morph are off every route).
+close to the desk, the nav hidden while a device is open, a `/music` placeholder; device routes
+keep the desk (the page shapes and R.4's focus morph are off every route).
 **R2.2 part 2 is done** (2026-12-04): the laptop's dolly (camera, `canvas/particles/dolly.ts`) + bezel
 + first-visit boot, the phone's lift and flight (then full screen until R2.4), phones' shared grow,
-close reverses, opaque screens pause the canvas (`ui.canvasCovered`). Next: R2.2 part 3 (camera,
-controller, speaker). Per-chunk notes: `docs/r2-progress.md`. First-load JS on `/`: 216.4 KB after
-R2.2 part 2 (214.7 after R2.1). **No CSS Modules here:** the Turbopack rule makes every `*.css`
+close reverses, opaque screens pause the canvas (`ui.canvasCovered`). **R2.2 is done** (part 3,
+2026-12-04): Tony as an overlay with no route (`device.overlay`, CameraSlot; the eyecup over the
+lens dolly; a placeholder viewfinder with Hand mode until R2.12), the controller (glow, zoom past,
+streaks) and the speaker (rings, a sheet). Every device screen is opaque. Next in R2: R2.3
+(tictacOS). Per-chunk notes: `docs/r2-progress.md`. First-load JS on `/`: 216.7 KB after R2.2
+(214.7 after R2.1). **React 19 holds a Suspense reveal ~300 ms:** anything lazy that must start
+with a canvas move is loaded by hand and rendered directly (CameraSlot), not with next/dynamic. **No CSS Modules here:** the Turbopack rule makes every `*.css`
 global; device styles are prefixed global files (`tictacos/tictacos.css`, `cherryos/cherryos.css`).
 
 Current phase: **9 — Games** (9.1, the game shell, is next). Phase 8 (AR, 8.1–8.5) is complete.

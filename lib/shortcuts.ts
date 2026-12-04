@@ -198,6 +198,7 @@ function somethingOpen(): boolean {
     ui.chatOpen ||
     ui.menuOpen ||
     ui.shortcutsOpen ||
+    useStore.getState().device.overlay !== null ||
     document.querySelector("[data-overlay]") !== null
   );
 }

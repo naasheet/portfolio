@@ -350,7 +350,7 @@ export function Particles({
     // R.4: where each object is on screen, for the DOM's hit test, tags and hover card.
     const layout = getRoom()?.layout[r.phone > 0.5 ? "phone" : "desktop"];
     // R2.2: opening a device from the desk (RouteMorph tweens liveDevice). The dolly moves the
-    // camera into the laptop's screen; it's before the hit areas, so they project through it.
+    // camera toward the device (dolly.ts); it's before the hit areas, so they project through it.
     const dv = liveDevice;
     if (u.uDeviceObj) u.uDeviceObj.value = dv.object;
     if (u.uDolly) u.uDolly.value = dv.dolly * r.room;
@@ -358,7 +358,9 @@ export function Particles({
     applyDolly(
       state.camera as PerspectiveCamera,
       mesh,
-      layout?.screen ?? null,
+      layout,
+      dv.object,
+      dv.aim,
       dv.dolly * r.room,
     );
     // R.5: the leaf grows from the plant's box (centre x / z, base y, height).

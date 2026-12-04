@@ -9,7 +9,8 @@ import {
   SCATTER_FADE,
   shapePageAt,
 } from "@/content/chapters";
-import { deskFade, deviceAt } from "@/content/devices";
+import { deviceAt } from "@/content/devices";
+import { DOLLY_AIM } from "./particles/dolly";
 import { roomObjects } from "@/content/room";
 import { SCREEN_ROWS } from "./shapes/deskTextures";
 import { gsap } from "@/lib/motion/gsap";
@@ -91,8 +92,8 @@ const HOME: Chapter | undefined = chapters.find(
  * Home is the particle room (R.3): its desktop or phone layout by a live media query, so
  * resizing across 768 px re-morphs without a reload.
  *
- * Devices (R2.2): a route that opens a device (content/devices.ts) keeps the desk, pulled toward
- * the background (DEVICE_FADE), so opening and closing a device only dims and brightens it. The
+ * Devices (R2.2): a route that opens a device (content/devices.ts) keeps the desk at full
+ * strength: every device's open move starts from it, and its opaque screen then covers it. The
  * pages' own shapes (sphere, laptop, rings, controller, envelope) and R.4's focus morph are no
  * longer on any route; the shapes stay registered for the terminal's `particles <shape>`.
  */
@@ -174,7 +175,7 @@ export function RouteMorph({ pathname }: { pathname: string }) {
     let cancelled = false;
     const device = deviceAt(pathname)?.device ?? null;
     const current = device ? HOME : shapePageAt(pathname);
-    fadeTo(device ? deskFade(device) : current ? 0 : SCATTER_FADE, {
+    fadeTo(current ? 0 : SCATTER_FADE, {
       instant: reduced || first.current,
     });
     first.current = false;
@@ -224,30 +225,45 @@ export function RouteMorph({ pathname }: { pathname: string }) {
     };
   }, [scene, pathname, reduced, phone, intro, override]);
 
-  // Opening a device from the desk (R2.2 part 2), desktop layout only (phones grow a DOM surface
-  // from the object instead). The laptop: the camera dollies into its screen (0.6 s, the
-  // tictacOS board's 0–600 ms); the DOM bezel takes over where it stops. The phone: its particles
-  // fade as its DOM twin lifts off. Leaving reverses either, so browser Back gets this half of the
-  // close too. The first route of a visit (a direct load) and reduced motion set it at once.
+  // Opening a device from the desk (R2.2 parts 2–3), desktop layout only (phones grow a DOM
+  // surface from the object instead): the laptop's dolly into its screen (0.6 s, the tictacOS
+  // board's 0–600 ms; the DOM bezel takes over where it stops), the camera's into its lens
+  // (0.65 s, Tony's "To your eye"; its eyecup vignette closes over it), the controller's straight
+  // past it (0.5 s, JoyStation's "Pick up"), the phone's particles fading as its DOM twin lifts
+  // off. The speaker has no canvas move (rings and a sheet, all DOM). Leaving reverses, so
+  // browser Back gets this half of the close too. The first route of a visit (a direct load) and
+  // reduced motion set it at once.
+  const overlay = useStore((s) => s.device.overlay);
   const firstDevice = useRef(true);
   useEffect(() => {
-    const device = deviceAt(pathname)?.device ?? null;
+    const device = deviceAt(pathname)?.device ?? overlay;
     const instant = reduced || firstDevice.current;
     firstDevice.current = false;
     const index = (id: string) => roomObjects.findIndex((o) => o.id === id);
-    if (device === "laptop" && !phone) {
-      deviceTo({ object: index("laptop"), dolly: 1, lift: 0 }, { instant });
-    } else if (device === "phone" && !phone) {
+    const dolly = (id: string, aim: number, duration: number, ease: string) =>
+      deviceTo({ object: index(id), aim, dolly: 1, lift: 0 }, { instant, duration, ease });
+    if (phone || !device) {
+      deviceTo(
+        { dolly: 0, lift: 0 },
+        liveDevice.dolly > 0
+          ? { instant }
+          : { instant, duration: 0.15, ease: "power1.out" },
+      );
+    } else if (device === "laptop") {
+      dolly("laptop", DOLLY_AIM.screen, 0.6, "power2.inOut");
+    } else if (device === "camera") {
+      dolly("camera", DOLLY_AIM.lens, 0.65, "power2.in");
+    } else if (device === "controller") {
+      dolly("controller", DOLLY_AIM.past, 0.5, "power2.in");
+    } else if (device === "phone") {
       deviceTo(
         { object: index("phone"), dolly: 0, lift: 1 },
         { instant, duration: 0.25, ease: "power1.out" },
       );
-    } else if (liveDevice.dolly > 0) {
-      deviceTo({ dolly: 0, lift: 0 }, { instant });
     } else {
-      deviceTo({ dolly: 0, lift: 0 }, { instant, duration: 0.15, ease: "power1.out" });
+      deviceTo({ dolly: 0, lift: 0 }, { instant });
     }
-  }, [pathname, phone, reduced]);
+  }, [pathname, overlay, phone, reduced]);
 
   // `particles --explode` (6.5): a big push outward (uExplode) while the particles scatter, then
   // back to whatever the page shows. Not under reduced motion (no shake, §10), nor mid-intro.

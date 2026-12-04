@@ -1,0 +1,22 @@
+/*
+ * Smokify's own colours (R2: device interfaces keep their tokens, defined once in their folder;
+ * plain global CSS with a `smokify-` prefix: the Turbopack rule sends every .css through Tailwind
+ * as global CSS, so CSS Modules aren't available here). Smokify is always dark. R2.2 uses the
+ * rings from the speaker; R2.5 brings the app (and Figtree).
+ */
+.smokify-tokens {
+  --smokify-mint: #1ed7a0;
+}
+
+/* One ring from the speaker: a circle the size of the speaker, placed and scaled by the shell. */
+.smokify-ring {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100px;
+  height: 100px;
+  margin: -50px 0 0 -50px;
+  border: 2px solid var(--smokify-mint);
+  border-radius: 50%;
+  will-change: transform, opacity;
+}

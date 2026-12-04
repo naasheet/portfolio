@@ -43,9 +43,11 @@ describe("deviceAt (R2.2)", () => {
     }
   });
 
-  it("every desk object that opens a device opens one with a route", () => {
+  it("every desk object that opens a device opens one with a route, or the camera's overlay", () => {
     for (const o of roomObjects) {
-      if (o.opens.kind === "device") expect(devices[o.opens.device].route).not.toBeNull();
+      if (o.opens.kind !== "device") continue;
+      if (o.opens.device === "camera") expect(devices.camera.route).toBeNull();
+      else expect(devices[o.opens.device].route).not.toBeNull();
     }
   });
 });

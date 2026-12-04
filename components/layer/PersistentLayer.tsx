@@ -1,5 +1,6 @@
 import { ARLayerSlot } from "@/components/ar/ARLayerSlot";
 import { ChatBubbleSlot } from "@/components/chat/ChatBubbleSlot";
+import { CameraSlot } from "@/components/devices/CameraSlot";
 import { TerminalDrawerSlot } from "@/components/terminal/TerminalDrawerSlot";
 import { Suspense } from "react";
 import { DeviceWatcher } from "./DeviceWatcher";
@@ -28,6 +29,7 @@ export function PersistentLayer() {
         <ChatBubbleSlot />
       </div>
       <TerminalDrawerSlot />
+      <CameraSlot />
       <ARLayerSlot />
     </div>
   );

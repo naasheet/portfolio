@@ -1,0 +1,62 @@
+/*
+ * JoyStation's own colours (R2: device interfaces keep their tokens, defined once in their folder;
+ * plain global CSS with a `joy-` prefix: the Turbopack rule sends every .css through Tailwind as
+ * global CSS, so CSS Modules aren't available here). JoyStation is always dark. R2.2 uses the
+ * pick-up glow, the console's navy and the light streaks; R2.6 brings the console (and Inter).
+ */
+.joy-tokens {
+  --joy-navy: #060a1c;
+  --joy-navy-deep: #02040b;
+  --joy-blue: #3d5afe;
+  --joy-cyan: #3fd0ff;
+  --joy-violet: #8a7dff;
+}
+
+/* The blue glow that blooms where the controller sits; placed and scaled by the shell. */
+.joy-glow {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 400px;
+  height: 400px;
+  margin: -200px 0 0 -200px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--joy-blue) 70%, transparent) 0%,
+    color-mix(in srgb, var(--joy-blue) 25%, transparent) 40%,
+    transparent 70%
+  );
+  will-change: transform, opacity;
+}
+
+.joy-navy {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at center,
+    var(--joy-navy) 0%,
+    var(--joy-navy-deep) 75%
+  );
+}
+
+/* One light streak: its head at its origin (left end), the tail fading outward. */
+.joy-streak {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 1px;
+  transform-origin: 0 50%;
+  will-change: transform, opacity;
+}
+.joy-streak[data-tint="blue"] {
+  background: linear-gradient(90deg, var(--joy-blue), transparent);
+}
+.joy-streak[data-tint="cyan"] {
+  background: linear-gradient(90deg, var(--joy-cyan), transparent);
+}
+.joy-streak[data-tint="violet"] {
+  background: linear-gradient(90deg, var(--joy-violet), transparent);
+}

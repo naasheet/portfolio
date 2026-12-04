@@ -59,12 +59,15 @@ export type ScrollSlice = {
 /**
  * The open device and its app (R2.2), from the URL (content/devices.ts deviceAt). Written only by
  * DeviceWatcher (persistent layer); the shell, the canvas and the nav read it. null on the desk
- * and on pages outside a device.
+ * and on pages outside a device. `overlay` (part 3): a device open over the desk with no route
+ * (the camera's Tony); written by lib/devices.ts, and cleared by CameraSlot when the route changes.
  */
 export type DeviceSlice = {
   id: DeviceId | null;
   app: string | null;
   set: (id: DeviceId | null, app: string | null) => void;
+  overlay: DeviceId | null;
+  setOverlay: (overlay: DeviceId | null) => void;
 };
 
 /** Which of the six pages is on screen (R.1). Written only by RouteWatcher, from the URL. */
@@ -277,6 +280,10 @@ export const useStore = create<StoreState>()(
         set: (id, app) => {
           const d = get().device;
           if (d.id !== id || d.app !== app) patch("device", { id, app });
+        },
+        overlay: null,
+        setOverlay: (overlay) => {
+          if (get().device.overlay !== overlay) patch("device", { overlay });
         },
       },
 

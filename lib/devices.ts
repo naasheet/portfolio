@@ -1,7 +1,7 @@
 /*
  * Opening and closing a device (R2.2). Every way in (a desk click, the hidden links, the phone
- * sheet and chips, keys 2–6) ends in a route push; every way out (Esc, the shell's close button)
- * goes through closeDevice(). Back is the browser's own. The shell, the canvas and the nav follow
+ * sheet and chips, keys 2–6) ends in a route push, or for the camera (no route) the store's
+ * `device.overlay`; every way out (Esc, the shell's close button) goes through closeDevice(). Back is the browser's own. The shell, the canvas and the nav follow
  * the store's `device` (DeviceWatcher), never these calls.
  */
 import { devices, type DeviceId } from "@/content/devices";
@@ -20,7 +20,11 @@ export function openDevice(
   app?: string,
 ): void {
   const d = devices[device];
-  if (!d.route) return; // the camera is an overlay (R2.12)
+  // No route (the camera's Tony, part 3): an overlay over the desk.
+  if (!d.route) {
+    useStore.getState().device.setOverlay(device);
+    return;
+  }
   const isDefault = !app || d.apps[0]?.id === app;
   const href = isDefault ? d.route : `${d.route}?app=${encodeURIComponent(app)}`;
   // At once: the shell's own open (and the canvas dimming the desk) is the transition.
@@ -46,8 +50,22 @@ export function setDeviceCloser(next: Closer | null): void {
  * open. A second call while one is closing does nothing.
  */
 export function closeDevice(router: PushRouter): boolean {
-  if (!useStore.getState().device.id) return false;
+  const { id, overlay } = useStore.getState().device;
+  if (!id && !overlay) return false;
   if (closing) return true;
+  // An overlay (Tony) closes in place: its move, then the flag; no navigation.
+  if (overlay) {
+    const done = () => {
+      closing = false;
+      dropOverlay();
+    };
+    if (!closer) done();
+    else {
+      closing = true;
+      closer().then(done, done);
+    }
+    return true;
+  }
   const path = window.location.pathname;
   // The shell already played its close: no page exit after it.
   const animated = Boolean(closer);
@@ -65,4 +83,9 @@ export function closeDevice(router: PushRouter): boolean {
   closing = true;
   closer().then(go, go);
   return true;
+}
+
+/** Close an overlay at once, with no move (the route changed under it, Back). */
+export function dropOverlay(): void {
+  useStore.getState().device.setOverlay(null);
 }

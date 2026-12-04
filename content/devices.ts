@@ -124,19 +124,6 @@ export function deviceAt(
 }
 
 /**
- * How far the desk is pulled toward the background behind an open device (uFade): the device
- * is what you're reading, the desk stays as a dim backdrop. Not for the laptop and the phone
- * (R2.2 part 2): their screens are opaque, and their own open move does the dimming (the dolly's
- * out-of-focus desk, the phone's blurred backdrop), so the canvas keeps full strength for it.
- */
-export const DEVICE_FADE = 0.8;
-
-/** The desk's fade behind each device. */
-export function deskFade(device: DeviceId): number {
-  return device === "laptop" || device === "phone" ? 0 : DEVICE_FADE;
-}
-
-/**
  * The laptop's dolly (R2.2): the camera stops with the screen centred, filling this share of the
  * view's width (or height, whichever limits first). The canvas and the DOM bezel both use it,
  * so the bezel lands exactly on the particle screen.
@@ -148,6 +135,11 @@ export const deviceCopy = {
   /** The close button's name (cherryOS board: "Esc · put it down"). */
   close: (name: string) => `Put ${name} down and go back to the desk`,
   closeHint: "put it down",
+  /** Tony's placeholder viewfinder until R2.12. TODO(content): review. */
+  tony: {
+    line: "Tony's viewfinder is on its way. Hand mode already works.",
+    hand: "Start Hand mode",
+  },
   /** The music placeholder until Smokify (R2.5). TODO(content): review. */
   music: {
     title: "Smokify",
