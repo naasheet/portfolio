@@ -3,8 +3,7 @@ import { notFound } from "next/navigation";
 import { CaseStudyHeader } from "@/components/case-study/CaseStudyHeader";
 import { CaseStudyHero } from "@/components/case-study/CaseStudyHero";
 import { ProjectNav } from "@/components/case-study/ProjectNav";
-import { ReadingProgress } from "@/components/case-study/ReadingProgress";
-import { TableOfContents } from "@/components/case-study/TableOfContents";
+import { CaseStudyLayout } from "@/components/case-study/CaseStudyLayout";
 import { SiteFooter } from "@/components/layer/SiteFooter";
 import { chapters } from "@/content/chapters";
 import { copy } from "@/content/copy";
@@ -65,32 +64,20 @@ export default async function CaseStudyPage({ params }: Params) {
       : undefined;
 
   return (
-    <div className="px-4 md:px-12">
-      <ReadingProgress />
-      <CaseStudyHeader project={p} backHref={workRoute} />
-      <CaseStudyHero slug={p.slug} src={p.cover} alt="" />
-
-      <div className="mt-6 lg:mt-12 lg:grid lg:grid-cols-[minmax(0,248px)_minmax(0,720px)_minmax(0,1fr)] lg:gap-x-12">
-        <div className="hidden lg:block">
-          <TableOfContents variant="desktop" entries={toc} />
-        </div>
-        <TableOfContents
-          variant="phone"
-          entries={toc}
-          className="mb-10 lg:hidden"
+    <CaseStudyLayout
+      header={<CaseStudyHeader project={p} backHref={workRoute} />}
+      hero={<CaseStudyHero slug={p.slug} src={p.cover} alt="" />}
+      toc={toc}
+      body={<Body />}
+      nav={
+        <ProjectNav
+          className="mt-24"
+          prev={navItem(prev)}
+          next={navItem(next)}
+          labels={{ previous: t.previous, next: t.next }}
         />
-        <article className="relative space-y-16">
-          <Body />
-        </article>
-      </div>
-
-      <ProjectNav
-        className="mt-24"
-        prev={navItem(prev)}
-        next={navItem(next)}
-        labels={{ previous: t.previous, next: t.next }}
-      />
-      <SiteFooter />
-    </div>
+      }
+      footer={<SiteFooter />}
+    />
   );
 }

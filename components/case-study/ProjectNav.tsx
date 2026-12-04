@@ -20,6 +20,8 @@ export type ProjectNavProps = {
   next?: ProjectNavItem;
   labels: { previous: string; next: string };
   className?: string;
+  /** Inside a window (Orchard, R2.3): open the case study there instead of navigating. */
+  onOpen?: (slug: string) => void;
 };
 
 /**
@@ -27,7 +29,13 @@ export type ProjectNavProps = {
  * a thumbnail of the cover (on the outer side) and the title. On phones only Next shows. Like
  * the Work cards, the thumbnail morphs into the next page's hero where View Transitions exist.
  */
-export function ProjectNav({ prev, next, labels, className }: ProjectNavProps) {
+export function ProjectNav({
+  prev,
+  next,
+  labels,
+  className,
+  onOpen,
+}: ProjectNavProps) {
   const router = useRouter();
   if (!prev && !next) return null;
 
@@ -35,7 +43,9 @@ export function ProjectNav({ prev, next, labels, className }: ProjectNavProps) {
     if (e.defaultPrevented || e.button !== 0) return;
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    navigate(router, href, { shared: true });
+    const slug = href.split("/").pop();
+    if (onOpen && slug) onOpen(slug);
+    else navigate(router, href, { shared: true });
   };
 
   const item = (p: ProjectNavItem, dir: "prev" | "next") => (
@@ -44,7 +54,7 @@ export function ProjectNav({ prev, next, labels, className }: ProjectNavProps) {
       onClick={open(p.href)}
       className={cn(
         "flex items-center gap-6 p-2",
-        dir === "next" ? "flex-row-reverse text-right" : "hidden md:flex",
+        dir === "next" ? "flex-row-reverse text-right" : "hidden @3xl:flex",
       )}
     >
       <ViewTransition
@@ -52,7 +62,7 @@ export function ProjectNav({ prev, next, labels, className }: ProjectNavProps) {
         share="morph"
         default="none"
       >
-        <div className="relative aspect-[4/3] w-28 shrink-0 overflow-hidden rounded-[calc(var(--radius-card)-8px)] bg-surface-glass md:w-40">
+        <div className="relative aspect-[4/3] w-28 shrink-0 overflow-hidden rounded-[calc(var(--radius-card)-8px)] bg-surface-glass @3xl:w-40">
           <Img
             src={p.cover}
             alt=""
@@ -84,12 +94,12 @@ export function ProjectNav({ prev, next, labels, className }: ProjectNavProps) {
   return (
     <nav
       aria-label={`${labels.previous} / ${labels.next}`}
-      className={cn("grid gap-4 md:grid-cols-2", className)}
+      className={cn("grid gap-4 @3xl:grid-cols-2", className)}
     >
       {prev ? (
         item(prev, "prev")
       ) : (
-        <span aria-hidden className="hidden md:block" />
+        <span aria-hidden className="hidden @3xl:block" />
       )}
       {next ? item(next, "next") : null}
     </nav>

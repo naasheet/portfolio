@@ -17,7 +17,7 @@ export function MarginNote({
   children,
 }: MarginNoteProps) {
   return (
-    <aside className="border-l-2 border-border-default pl-4 min-[88rem]:absolute min-[88rem]:left-full min-[88rem]:ml-14 min-[88rem]:w-64 min-[88rem]:border-l-0 min-[88rem]:pl-0">
+    <aside className="border-l-2 border-border-default pl-4 @[88rem]:absolute @[88rem]:left-full @[88rem]:ml-14 @[88rem]:w-64 @[88rem]:border-l-0 @[88rem]:pl-0">
       <p className="text-caption-2 font-mono tracking-widest text-text-tertiary uppercase">
         {label}
       </p>

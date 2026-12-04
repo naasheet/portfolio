@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { focusRing } from "@/components/ui/controlStyles";
 import { copy } from "@/content/copy";
 import type { TocEntry } from "@/lib/content/caseStudies";
+import { useScrollRoot } from "@/lib/hooks/useScrollRoot";
 import { cn } from "@/lib/utils";
 
 export type TableOfContentsProps = {
@@ -24,6 +25,13 @@ export type TableOfContentsProps = {
 const label = copy.caseStudy.contents;
 const position = copy.caseStudy.position;
 
+/** A section by id: inside the scroll container when there is one (the page may hold a copy). */
+function findSection(root: HTMLElement | null, id: string): HTMLElement | null {
+  return root
+    ? root.querySelector<HTMLElement>(`#${CSS.escape(id)}`)
+    : document.getElementById(id);
+}
+
 export function TableOfContents({
   entries,
   variant,
@@ -31,16 +39,21 @@ export function TableOfContents({
 }: TableOfContentsProps) {
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState(false);
+  // Inside a scroll container (Orchard, R2.3) the sections scroll in it, not the window.
+  const root = useScrollRoot();
 
   useEffect(() => {
     const sections = entries
-      .map((e) => document.getElementById(e.id))
+      .map((e) => findSection(root, e.id))
       .filter((el): el is HTMLElement => el !== null);
     if (!sections.length) return;
     // Fires whenever a section crosses the line 35% down the window; then the current section is
     // simply the last one whose top is above that line (five rects, read only on a crossing).
     const pick = () => {
-      const line = window.innerHeight * 0.35;
+      const box = root?.getBoundingClientRect();
+      const line = box
+        ? box.top + box.height * 0.35
+        : window.innerHeight * 0.35;
       let current = 0;
       sections.forEach((s, i) => {
         if (s.getBoundingClientRect().top <= line) current = i;
@@ -48,11 +61,12 @@ export function TableOfContents({
       setActive(current);
     };
     const observer = new IntersectionObserver(pick, {
+      root,
       rootMargin: "0px 0px -65% 0px",
     });
     sections.forEach((s) => observer.observe(s));
     return () => observer.disconnect();
-  }, [entries]);
+  }, [entries, root]);
 
   if (!entries.length) return null;
 
@@ -63,7 +77,20 @@ export function TableOfContents({
           <a
             href={`#${e.id}`}
             aria-current={i === active ? "location" : undefined}
-            onClick={() => setOpen(false)}
+            onClick={(ev) => {
+              setOpen(false);
+              // In a scroll container: glide it there (the page's #hash glide is SmoothScroll's).
+              if (!root) return;
+              ev.preventDefault();
+              const target = findSection(root, e.id);
+              if (!target) return;
+              const top =
+                target.getBoundingClientRect().top -
+                root.getBoundingClientRect().top +
+                root.scrollTop -
+                24;
+              root.scrollTo({ top, behavior: "smooth" });
+            }}
             className={cn(
               "group/toc flex items-center gap-3 rounded-control py-1.5 text-footnote text-text-tertiary transition-colors duration-200 ease-out hover:text-text-primary aria-[current]:text-text-primary",
               focusRing,
@@ -86,7 +113,11 @@ export function TableOfContents({
     return (
       <nav
         aria-label={label}
-        className={cn("sticky top-28 flex flex-col gap-3", className)}
+        className={cn(
+          "sticky flex flex-col gap-3",
+          root ? "top-6" : "top-28",
+          className,
+        )}
       >
         <p className="text-caption-1 font-mono tracking-widest text-text-tertiary uppercase">
           {label}

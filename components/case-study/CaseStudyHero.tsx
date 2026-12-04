@@ -20,7 +20,7 @@ export function CaseStudyHero({ slug, src, alt }: CaseStudyHeroProps) {
       share="morph"
       default="none"
     >
-      <div className="relative aspect-[3/2] overflow-hidden rounded-card border border-border-default bg-surface-glass md:aspect-[13/6]">
+      <div className="relative aspect-[3/2] overflow-hidden rounded-card border border-border-default bg-surface-glass @3xl:aspect-[13/6]">
         <Img
           src={src}
           alt={alt}

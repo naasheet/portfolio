@@ -7,5 +7,5 @@ export type GalleryProps = {
 
 /** Several figures side by side: two columns from tablets up, one on phones (4.5). */
 export function Gallery({ children }: GalleryProps) {
-  return <div className="grid gap-4 md:grid-cols-2">{children}</div>;
+  return <div className="grid gap-4 @3xl:grid-cols-2">{children}</div>;
 }

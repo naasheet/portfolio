@@ -54,6 +54,7 @@ export function frameOf(id: TictacAppId, win: WindowState, desk: DesktopSize) {
  */
 export function Window({
   id,
+  layer,
   win,
   focused,
   desk,
@@ -65,6 +66,8 @@ export function Window({
   className,
 }: {
   id: TictacAppId;
+  /** Its place in the stack (Desktop: stackRanks), 0 at the back. */
+  layer: number;
   win: WindowState;
   focused: boolean;
   desk: DesktopSize;
@@ -95,7 +98,7 @@ export function Window({
   return (
     <m.div
       className="absolute top-0 left-0"
-      style={{ x, y, width: frame.w, height: frame.h, zIndex: 10 + win.z }}
+      style={{ x, y, width: frame.w, height: frame.h, zIndex: 10 + layer }}
       drag={!win.zoomed}
       dragListener={false}
       dragControls={drag}

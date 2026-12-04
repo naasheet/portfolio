@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { gsap, useGSAP } from "@/lib/motion/gsap";
 import { writeText } from "@/lib/motion/writeText";
 import { useReducedMotion } from "./useReducedMotion";
+import { useScrollRoot } from "./useScrollRoot";
 
 export type CountUpOptions = {
   /** Seconds. */
@@ -33,6 +34,8 @@ export function useCountUp<T extends HTMLElement>(
 ) {
   const ref = useRef<T>(null);
   const reduced = useReducedMotion();
+  // Inside a scroll container (Orchard, R2.3) the trigger watches that, not the window.
+  const root = useScrollRoot();
 
   useGSAP(
     () => {
@@ -54,7 +57,12 @@ export function useCountUp<T extends HTMLElement>(
         ease: "power2.out",
         onUpdate: () => writeText(el, formatCount(counter.v, decimals)),
         onComplete: () => writeText(el, final),
-        scrollTrigger: { trigger: el, start: "top 90%", once: true },
+        scrollTrigger: {
+          trigger: el,
+          start: "top 90%",
+          once: true,
+          ...(root ? { scroller: root } : {}),
+        },
       });
 
       return () => {
@@ -64,7 +72,7 @@ export function useCountUp<T extends HTMLElement>(
       };
     },
     {
-      dependencies: [value, duration, decimals, reduced],
+      dependencies: [value, duration, decimals, reduced, root],
       revertOnUpdate: true,
     },
   );

@@ -16,6 +16,8 @@ export type CaseStudyHeaderProps = {
   project: Project;
   /** Where "All work" goes (Work's route). */
   backHref: string;
+  /** Inside a window (Orchard, R2.3): "All work" runs this instead, and no nav clearance on top. */
+  onBack?: () => void;
 };
 
 function Tag({ children }: { children: string }) {
@@ -54,16 +56,18 @@ function Field({
 export function CaseStudyHeader({
   project: p,
   backHref,
+  onBack,
 }: CaseStudyHeaderProps) {
   const router = useRouter();
   const back = (e: MouseEvent<HTMLAnchorElement>) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)
       return;
     e.preventDefault();
-    navigate(router, backHref);
+    if (onBack) onBack();
+    else navigate(router, backHref);
   };
   const links = (p.links.live || p.links.repo) && (
-    <div className="grid grid-cols-2 gap-3 md:flex md:shrink-0">
+    <div className="grid grid-cols-2 gap-3 @3xl:flex @3xl:shrink-0">
       {p.links.live ? (
         <Button
           href={p.links.live}
@@ -91,7 +95,14 @@ export function CaseStudyHeader({
   );
 
   return (
-    <header className="flex flex-col gap-6 pt-[calc(var(--nav-inset-top)+80px)] pb-10 md:pt-[calc(var(--nav-inset-top)+92px)]">
+    <header
+      className={cn(
+        "flex flex-col gap-6 pb-10",
+        onBack
+          ? "pt-10"
+          : "pt-[calc(var(--nav-inset-top)+80px)] @3xl:pt-[calc(var(--nav-inset-top)+92px)]",
+      )}
+    >
       <div className="flex items-center gap-4">
         <Button
           href={backHref}
@@ -102,7 +113,7 @@ export function CaseStudyHeader({
         >
           {t.allWork}
         </Button>
-        <span className="hidden text-caption-1 font-mono text-text-tertiary md:inline">
+        <span className="hidden text-caption-1 font-mono text-text-tertiary @3xl:inline">
           {backHref}/{p.slug}
         </span>
       </div>
@@ -111,14 +122,14 @@ export function CaseStudyHeader({
         <p className="text-footnote font-mono tracking-widest text-accent-primary uppercase">
           {t.eyebrow} · {p.year}
         </p>
-        <h1 className="text-stat-3 font-bold md:text-stat-2">{p.title}</h1>
-        <p className="max-w-2xl text-body font-normal text-text-secondary md:text-title-3 md:font-normal">
+        <h1 className="text-stat-3 font-bold @3xl:text-stat-2">{p.title}</h1>
+        <p className="max-w-2xl text-body font-normal text-text-secondary @3xl:text-title-3 @3xl:font-normal">
           {p.summary}
         </p>
       </div>
 
       {/* Desktop: labelled fields and the buttons on the right. */}
-      <div className="hidden items-end justify-between gap-8 md:flex">
+      <div className="hidden items-end justify-between gap-8 @3xl:flex">
         <dl className="flex flex-wrap items-end gap-x-10 gap-y-4">
           <Field label={t.role}>{p.role}</Field>
           <Field label={t.year}>{p.year}</Field>
@@ -135,7 +146,7 @@ export function CaseStudyHeader({
       </div>
 
       {/* Phones: one chip row, then the buttons at full width. */}
-      <div className="flex flex-col gap-4 md:hidden">
+      <div className="flex flex-col gap-4 @3xl:hidden">
         <ul aria-label={t.stack} className="flex flex-wrap gap-2">
           <Tag>{p.role}</Tag>
           <Tag>{String(p.year)}</Tag>

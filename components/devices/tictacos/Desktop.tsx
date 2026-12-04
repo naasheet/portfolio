@@ -28,9 +28,11 @@ import {
   frontWindow,
   getWindows,
   openWindow,
+  stackRanks,
   subscribeWindows,
   type TictacAppId,
 } from "./windows";
+import { setFilesView } from "./filesState";
 import "./tictacos.css";
 
 const ORDER: TictacAppId[] = [
@@ -66,6 +68,7 @@ export function Desktop() {
   const login = useSyncExternalStore(subscribeLogin, getLogin, getServerLogin);
   const app = useStore((s) => (s.device.id === "laptop" ? s.device.app : null));
   const front = frontWindow(windows);
+  const ranks = stackRanks(windows);
   const area = useRef<HTMLDivElement>(null);
   const [desk, setDesk] = useState<DesktopSize | null>(null);
   const [booting, setBooting] = useState(false);
@@ -89,7 +92,7 @@ export function Desktop() {
     const win = windowForApp(app);
     if (!win) return;
     if (win === "orchard")
-      openWindow("orchard", { slug: pathname.split("/")[2] });
+      openWindow("orchard", { slug: pathname.split("/")[2], doc: undefined });
     else openWindow(win);
   }, [app, pathname, login, booting]);
 
@@ -105,6 +108,9 @@ export function Desktop() {
       } else if (key === "m" && id) {
         e.preventDefault();
         minimiseFront();
+      } else if ((key === "1" || key === "2") && id === "files") {
+        e.preventDefault();
+        setFilesView(key === "1" ? "icons" : "list");
       } else if (key === "escape" && e.altKey) {
         e.preventDefault();
         closeAll();
@@ -154,6 +160,7 @@ export function Desktop() {
                 desk={desk}
                 area={area}
                 focused={front === id}
+                layer={ranks[id]}
               />
             ))}
           </AnimatePresence>
@@ -189,11 +196,13 @@ function AppWindow({
   desk,
   area,
   focused,
+  layer,
 }: {
   id: TictacAppId;
   desk: DesktopSize;
   area: React.RefObject<HTMLDivElement | null>;
   focused: boolean;
+  layer: number;
 }) {
   const win = useSyncExternalStore(
     subscribeWindows,
@@ -206,6 +215,7 @@ function AppWindow({
       return (
         <Window
           id={id}
+          layer={layer}
           win={win}
           focused={focused}
           desk={desk}
@@ -221,20 +231,22 @@ function AppWindow({
       return (
         <Window
           id={id}
+          layer={layer}
           win={win}
           focused={focused}
           desk={desk}
           bounds={area}
           title={title}
-          titlebar={<OrchardToolbar slug={win.slug} />}
+          titlebar={<OrchardToolbar slug={win.slug} doc={win.doc} />}
         >
-          <OrchardApp slug={win.slug} />
+          <OrchardApp slug={win.slug} doc={win.doc} />
         </Window>
       );
     case "about":
       return (
         <Window
           id={id}
+          layer={layer}
           win={win}
           focused={focused}
           desk={desk}
@@ -248,6 +260,7 @@ function AppWindow({
       return (
         <Window
           id={id}
+          layer={layer}
           win={win}
           focused={focused}
           desk={desk}

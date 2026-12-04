@@ -21,6 +21,8 @@ export type WindowState = {
   zoomed: boolean;
   /** Orchard: the case study it shows. */
   slug?: string;
+  /** Orchard: a document instead of a case study (the résumé PDF, from the dock's CV). */
+  doc?: "resume";
 };
 
 export type Windows = Record<TictacAppId, WindowState>;
@@ -106,4 +108,14 @@ export function bringAllToFront(): void {
   for (const id of Object.keys(windows) as TictacAppId[]) {
     if (windows[id].state === "minimised") set(id, { state: "open" });
   }
+}
+
+/** Each open window's place in the stack, 0 at the back: z-indexes stay small however often
+ * windows are focused (so they never climb over the menu bar or the dock). */
+export function stackRanks(w: Windows): Record<TictacAppId, number> {
+  const ids = (Object.keys(w) as TictacAppId[]).sort((a, b) => w[a].z - w[b].z);
+  return Object.fromEntries(ids.map((id, i) => [id, i])) as Record<
+    TictacAppId,
+    number
+  >;
 }

@@ -618,8 +618,11 @@ streaks) and the speaker (rings, a sheet). Every device screen is opaque. **R2.3
 bar and menus, dock with magnification, windows with the board's motion, login / sleep / restart,
 Files' grid, About This Cherry, Orchard's frame, Terminal window), macOS-faithful at Nasheet's
 request with original marks and icons. Windows outlive routes (`tictacos/windows.ts`); opening a
-window quietly pushes its route (`navigate(…, { quiet: true })`). Next: R2.3 part 2 (Files' list,
-Quick Look, Orchard with the case study). Per-chunk notes: `docs/r2-progress.md`. First-load JS on `/`: 216.8 KB after R2.3
+window quietly pushes its route (`navigate(…, { quiet: true })`). **Part 2 is done:** Files' list view,
+keyboard, Quick Look, Recents; Orchard renders the case study (shared `CaseStudyLayout`, MDX loaded
+by slug) scrolling in its window (`ScrollRootContext`); the case study's breakpoints are container
+queries; the résumé PDF in Orchard. Next: R2.3 part 3 (System Settings / Storage, Spotlight,
+notifications, the Terminal key). Per-chunk notes: `docs/r2-progress.md`. First-load JS on `/`: 216.8 KB after R2.3
 part 1 (214.7 after R2.1). **React 19 holds a Suspense reveal ~300 ms:** anything lazy that must start
 with a canvas move is loaded by hand and rendered directly (CameraSlot), not with next/dynamic. **No CSS Modules here:** the Turbopack rule makes every `*.css`
 global; device styles are prefixed global files (`tictacos/tictacos.css`, `cherryos/cherryos.css`).

@@ -541,3 +541,77 @@ apple; the dock icons are drawn for the site).
   (`MAX` / `REACH` / `SLOT` in `Dock.tsx`), menu behaviour.
 - The light theme (my proposal), the wallpaper (original), the drawn dock icons.
 - The copy in `content/tictacos.ts`, especially About's "Chip" and "Memory" jokes.
+
+---
+
+## R2.3 cherry tictacOS (laptop) — part 2 of 4: Files and Orchard (2026-12-04)
+
+Frames: `R2.3_tictacOS_02` (Files) and `_03` (Quick Look, Orchard).
+
+### Done
+- **Files, list view** (toolbar toggle, View › as Icons ⌘1 / as List ⌘2, checked in the menu):
+  Name (with a small document tile), Kind, Year, Tag; striped rows, the selection in the system
+  blue. The view and the sidebar place live in `tictacos/filesState.ts` (a tiny device store),
+  so the menu bar's View and Go menus drive the same window.
+- **Keyboard selection:** arrows move the selection (in icons by row and column, measured from the
+  grid; in the list up / down), roving tabindex (Tab lands on the selected document), Return opens,
+  Space toggles Quick Look.
+- **Quick Look** (`QuickLook.tsx`): a 560 × 400 floating panel over Files, its close light and
+  "<title> — Case study" in the title bar, "Open in Orchard" (or Open the site / repo for a side
+  project, when it has a link); inside: the document large, the title, the summary, role · year ·
+  stack. Space again or Esc closes (the key stops there); the arrows keep moving the selection and
+  the preview follows. Portalled to the desktop so it can sit over the window's edge as on the
+  board; springs in from 90%.
+- **Recents:** projects opened from Files, newest first (8, `localStorage["tictac-recents"]`), in
+  the sidebar and Go › Recents. Go › Projects / Case studies / Side projects work too.
+- **Orchard with the case study** (`OrchardApp.tsx`): the existing case-study page inside the
+  browser window: the same composition as the page, now shared as
+  `components/case-study/CaseStudyLayout.tsx` (header, hero, contents | body | margin notes,
+  prev / next). The MDX body is loaded by slug on demand (`import(\`@/content/case-studies/…mdx\`)`),
+  so the window keeps its case study whatever the URL does; the contents are read from the
+  rendered `<Section>`s (`getToc` reads files on the server). It scrolls in the window:
+  - `lib/hooks/useScrollRoot.ts` (`ScrollRootContext`): the scroller for scroll-driven pieces.
+  - **ReadingProgress:** follows the container's scroll, sticky at its top.
+  - **TableOfContents:** observes sections inside the container (root + its 35% line), finds them
+    inside it first (the hidden page has the same ids), and glides the container on click.
+  - **useCountUp:** its ScrollTrigger uses the container as `scroller`.
+  - **Container queries:** the case study's breakpoints are now container queries on a
+    full-width `@container` (`md:` → `@3xl:`, `lg:` → `@5xl:`, `min-[88rem]:` → `@[88rem]:`), so
+    the page still lays out by the window's width and Orchard by its own (margin notes go inline
+    in a narrower window).
+  - "All work" opens Files (`CaseStudyHeader onBack`), prev / next open in Orchard
+    (`ProjectNav onOpen`), no nav clearance on top. The address bar shows the real route.
+- **The résumé in Orchard:** the dock's CV opens `/resume.pdf` in Orchard (the browser's PDF viewer
+  in an iframe; `WindowState.doc = "resume"`); the address bar shows `/resume.pdf`; no navigation.
+- **Window stacking:** z-indexes are ranks (0–4, `stackRanks`), so windows never climb over the
+  menu bar or the dock however often they're focused.
+
+### Checked (production build, headless Chromium)
+- `typecheck`, `lint`, `test` (175), `build`; no page or console errors.
+- Arrows: → → from the first document selects the third. Space: Quick Look "Eco Waste Analyzer —
+  Case study" (screenshot); → moves to "Bunk Alert — Side project" with the panel open; Space
+  closes it. ⌘2: the list view (screenshot).
+- Return on Eco Waste Analyzer: URL `/work/eco-waste-analyzer`, Orchard with the header, hero and
+  4 contents entries (screenshot). Scrolling inside the window: the page stays at 0, the progress
+  bar at 85%, the contents mark "What it does" (screenshot). Recents saved.
+- Dock › CV: the résumé PDF in Orchard, address `…/resume.pdf`, URL unchanged (screenshot).
+- **390:** the case-study page itself (container queries) looks as before: header, chips, hero,
+  the "1 / 4" contents pill; no sideways scroll.
+- First-load JS on `/`: **216.8 KB** (unchanged).
+
+### Known
+- The hidden route page renders the case study a second time on the desktop (for no-JS and
+  search engines); part 4 reconsiders the fallback when phones get tictacOS.
+- The address bar's host is `NEXT_PUBLIC_SITE_URL`'s (localhost locally).
+
+### Left
+- **Part 3:** System Settings with the Storage view (About's More Info…, the cherry menu's System
+  Settings), Spotlight (⌘ Space; projects, routes, skills, commands; Return opens the top hit),
+  notifications (top right, out after 5 s), and the Terminal key (` opens / focuses the Terminal
+  window inside the laptop and on the desk; the drawer elsewhere).
+- **Part 4:** the phone layout (one full-width window, dock at the bottom, swipe-up window stack),
+  the light theme pass, and the frame check.
+
+### [manual] for Nasheet
+- Quick Look's size and position, the list view's columns, the Orchard reading experience in a
+  smaller window (drag it narrow: the layout should step down) and with the window zoomed.

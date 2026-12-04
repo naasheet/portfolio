@@ -4,7 +4,6 @@
  * links out to the other devices.
  */
 import { projects } from "@/content/projects";
-import { profile } from "@/content/profile";
 import { closeDevice, openDevice } from "@/lib/devices";
 import { navigate, type PushRouter } from "@/lib/motion/pageTransition";
 import { useStore } from "@/lib/store";
@@ -34,7 +33,7 @@ export function openApp(
       ? (slug ?? current.slug ?? projects.find((p) => p.hasCaseStudy)?.slug)
       : undefined;
   const route = routeFor(app, show);
-  openWindow(app, show ? { slug: show } : {});
+  openWindow(app, show ? { slug: show, doc: undefined } : {});
   if (route && route !== window.location.pathname + window.location.search)
     navigate(router, route, { quiet: true });
 }
@@ -54,7 +53,8 @@ export function openOutside(
 ) {
   switch (what) {
     case "cv":
-      window.open(profile.resume, "_blank", "noopener");
+      // The résumé PDF in Orchard (no route of its own: the URL stays).
+      openWindow("orchard", { doc: "resume" });
       return;
     case "mail":
       navigate(router, "/contact");

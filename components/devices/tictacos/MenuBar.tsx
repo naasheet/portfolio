@@ -2,7 +2,7 @@
 
 import { BatteryFull, Search, SlidersHorizontal, Wifi } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CherryMark } from "@/components/media/icons/CherryMark";
 import { tracks } from "@/content/music";
 import { profile } from "@/content/profile";
@@ -18,6 +18,14 @@ import { useStore } from "@/lib/store";
 import { MenuStrip, type MenuItem, type MenuSpec } from "./Menus";
 import { TictacIcon } from "./TictacIcon";
 import { minimiseFront } from "./actions";
+import {
+  getFiles,
+  getServerFiles,
+  setFilesPlace,
+  setFilesView,
+  subscribeFiles,
+  type FilesPlace,
+} from "./filesState";
 import {
   bringAllToFront,
   closeAll,
@@ -53,6 +61,12 @@ export function MenuBar({
   const [open, setOpen] = useState<string | null>(null);
   const app = front ?? "files";
   const k = t.items;
+  const files = useSyncExternalStore(subscribeFiles, getFiles, getServerFiles);
+  /** Go › a place: Files shows it (opening Files if needed). */
+  const goTo = (place: FilesPlace) => {
+    setFilesPlace(place);
+    openApp("files");
+  };
 
   const windowItems: MenuItem[] = (Object.keys(windows) as TictacAppId[])
     .filter((id) => windows[id].state !== "closed")
@@ -82,8 +96,18 @@ export function MenuBar({
       { label: k.selectAll, keys: "⌘A", disabled: true },
     ],
     View: [
-      { label: k.asIcons, keys: "⌘1", disabled: true },
-      { label: k.asList, keys: "⌘2", disabled: true },
+      {
+        label: k.asIcons,
+        keys: "⌘1",
+        checked: front === "files" && files.view === "icons",
+        action: front === "files" ? () => setFilesView("icons") : undefined,
+      },
+      {
+        label: k.asList,
+        keys: "⌘2",
+        checked: front === "files" && files.view === "list",
+        action: front === "files" ? () => setFilesView("list") : undefined,
+      },
       { kind: "separator" },
       {
         label: k.enterFullScreen,
@@ -92,9 +116,14 @@ export function MenuBar({
       },
     ],
     Go: [
-      { label: k.projects, keys: "⇧⌘P", action: () => openApp("files") },
-      { label: k.caseStudies, disabled: true },
-      { label: k.sideProjects, disabled: true },
+      { label: k.projects, keys: "⇧⌘P", action: () => goTo("all") },
+      { label: k.caseStudies, action: () => goTo("studies") },
+      { label: k.sideProjects, action: () => goTo("side") },
+      {
+        label: tictacCopy.files.recents,
+        keys: "⇧⌘F",
+        action: () => goTo("recents"),
+      },
     ],
     History: [
       { label: k.back, keys: "⌘[", action: () => window.history.back() },

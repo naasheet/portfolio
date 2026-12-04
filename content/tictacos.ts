@@ -122,6 +122,18 @@ export const tictacCopy = {
         studies === 1 ? "case study" : "case studies"
       } · press Space to preview, Return to open`,
     empty: "Nothing here yet.",
+    name: "Name",
+    kind: "Kind",
+    year: "Year",
+    tag: "Tag",
+  },
+  /** Quick Look (Space in Files; board: "Quick Look (Space)"). */
+  quickLook: {
+    title: (name: string, kind: string) => `${name} — ${kind}`,
+    open: "Open in Orchard",
+    site: "Open the site",
+    repo: "Open the repo",
+    close: "Close Quick Look",
   },
   about: {
     /** The rows of the small About window (board: "About This Cherry — Skills"). */
@@ -140,8 +152,8 @@ export const tictacCopy = {
   orchard: {
     address: "Address",
     /** Until R2.3 part 2 puts the case study inside. */
-    soon: "The full case study opens here in the next update.",
-    open: "Open the case study",
+    loading: "Loading…",
+    resume: "Résumé",
   },
   terminal: {
     title: (cols: number, rows: number) => `nasheet — -zsh — ${cols}×${rows}`,
