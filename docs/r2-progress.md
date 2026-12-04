@@ -153,3 +153,102 @@ The reference is the Home v3 board's idle frame (no separate photo exists in the
 - 60 fps on the low-end laptop and a mid-range phone: the high tier now draws 100k points twice
   on Home (the reflection). If a device struggles, the PerformanceMonitor steps it down to 60k /
   30k; tell me if that kicks in too often.
+
+---
+
+## R2.2 Device shell and routing — part 1 of 3 (2026-12-04)
+
+Frames: the first slice of each device board (`R2.3_tictacOS_01`, `R2.4_cherryOS_01`,
+`R2.12_tony_01`, `R2.6_joystation_01`, `R2.5_smokify_01`) and the home board's "What each object
+opens" table (`R2.1-R2.7_home_05`). The prompt's `docs/frames/r2/` doesn't exist; the frames are in
+`stuff/reference/r2/`.
+
+### Done
+- **Route → device + app** (`content/devices.ts`): `devices` (name, icon, route, apps; the first
+  app is the default) and `deviceRoutes`. `deviceAt(path, search)` is the one rule:
+  `/work` laptop · files, `/work/[slug]` laptop · orchard, `/skills` laptop · cherry (About This
+  Cherry), `/about` phone · contacts, `/contact` phone · messages, `/arcade` controller · home,
+  `/arcade/<app>` that app (slice, stack, trophies; else home), `/music` speaker · player.
+  `?app=<id>` picks another app of the same device (`/work?app=terminal`); an unknown id is
+  ignored. The camera (Tony) has no route: it's an overlay (part 3, R2.12).
+- **Route groups:** `app/(laptop)/{work,skills}`, `app/(phone)/{about,contact}`,
+  `app/(controller)/arcade`, `app/(speaker)/music`. Each group's `layout.tsx` renders
+  `<DeviceShell device="…">`, so moving between routes of one device keeps the shell mounted
+  (checked: the same element from /about to /contact). URLs are unchanged.
+- **`/music`:** a placeholder ("Smokify", one line) inside the speaker's shell; in the sitemap.
+  `lib/seo.ts` `routeMetadata()` for routes outside the six pages.
+- **Store:** a `device` slice (`id`, `app`). Written only by `components/layer/DeviceWatcher.tsx`
+  (persistent layer, inside a Suspense boundary for `useSearchParams`), which also keeps
+  `html[data-device]` in step. ThemeScript sets `data-device` before paint from the same table, so a
+  reload never flashes the nav.
+- **DeviceShell** (`components/devices/DeviceShell.tsx`): focus trap (`useFocusTrap`, first focus on
+  the shell itself; Tab never left it in 60 presses), the device bar (the device's icon, "tictacOS ·
+  Files", "Esc put it down", a close button) where the nav row sits, `data-app`.
+- **Nav hidden** while a device is open (`:root[data-device] .site-nav`: slides up, then
+  `visibility: hidden`, out of the Tab order). Your call (R2.2 questions): R2.8 can bring the
+  island back over devices.
+- **Opening / closing** (`lib/devices.ts`): `openDevice(router, device, app?)` pushes the route at
+  once; every desk path (click, hidden links, phone sheet, chips, keys 2–6) goes there.
+  `closeDevice(router)`: Back when the desk pushed this very path (`cameFromHome()` in
+  `pageTransition.ts`, set by `navigate()` from `/`, with the exit fade first: `leaveBack()`), else a
+  push to `/` (a direct load, or deeper in the device). Esc is the last step of the Esc chain (chat
+  → terminal → island card → device); the bar's button does the same.
+- **Desk objects** (`content/room.ts`): `opens: { kind: "device", device }` for the laptop, phone,
+  controller and **speaker (now `/music`, "Open Smokify")**; `alsoPages`, `roomObjectForPage` and
+  the `music` action are gone. The camera stays Hand mode, the keyboard the terminal drawer, until
+  Tony (R2.12) and tictacOS's Terminal (R2.3).
+- **Canvas** (`RouteMorph.tsx`): a device route keeps the desk, pulled toward the background
+  (`DEVICE_FADE` 0.8), so opening a device dims the desk and closing it brightens it again (0.9 s
+  with the page). The page shapes (sphere, laptop, rings, controller, envelope), their placements
+  and R.4's focus / burst morph aren't on any route now; the shapes stay registered for
+  `particles <shape>`. The desk no longer turns or lifts with a page's scroll (`Particles.tsx`:
+  the scroll response × (1 − uRoom)).
+- **Transition for now:** the 2.5 page transition (300 ms; reduced motion a 200 ms fade). A direct
+  load shows the device already open (the first page of a visit never animates).
+
+### Checked (production build, headless Chromium)
+- `typecheck`, `lint`, `test` (**175**, +19: `lib/__tests__/devices.test.ts`), `build`.
+- Every route opens the right device and app (bar text): the 7 routes above, `?app=terminal`,
+  `/work/eco-waste-analyzer` (Orchard); `/`, `/terminal`, `/dev` have no device and show the nav.
+- **Desk → laptop → scroll to 699 → Esc → `/` (went Back) → Forward → `/work` at 699 → Back → `/`.**
+- Direct load `/contact` → Esc → `/` (pushed) → Back → `/contact`; the close button → `/`.
+- `html[data-device]` is already set at DOMContentLoaded on a direct load.
+- Screenshots: 1440 light (/work), 1440 dark (/about), 390 dark (/contact). No horizontal scroll at
+  390. Reduced motion: open and close are the 200 ms fade (`.page` transition opacity 0.2 s).
+- Console: only three's `THREE.Clock` deprecation warning, which was there before.
+- First-load JS on `/`: **216.2 KB** (+1.5: DeviceWatcher and the device table, which run on load).
+
+### Left (parts 2 and 3)
+- **Part 2:** the laptop (dolly into the screen 0–600 ms, bezel past the edges 600–850, boot with
+  the cherry and a thin bar 850–1900 on the first visit only; login stays R2.3) and the phone (lifts
+  off the stand, turns upright and flies to the centre 0–700, desk blurs to 10 px at 45% from 400,
+  screen wakes at 700). Close reverses. Phones (< 768 px): one shared "grow from the tapped
+  object to full screen" (~450 ms) for every device (your call). Plan: the desk is static, so once a
+  device has settled the canvas can stop rendering and a CSS blur costs only one composite.
+- **Part 3:** the camera (zoom into the lens + the round eyecup vignette 0–650; it needs an
+  overlay open path with no route: a store flag, not DeviceWatcher's URL), the controller (blue
+  glow, zoom past it 0–500, light streaks 500–1300; the mark and Who's playing are R2.6) and the
+  speaker (rings from the speaker, then the sheet up with a 450 ms spring; down on close).
+
+### Decisions
+- Nav and island hidden while a device is open; the shell's bar is the way back.
+- The speaker opens `/music` now.
+- Phones get one shared full-screen grow instead of the five desktop moves (part 2).
+- Pages moved into route groups (URLs unchanged).
+- Inside the shell, the old pages still scroll the document (Lenis, ScrollTrigger, scroll memory
+  unchanged) until each interface has its own windows (R2.3–R2.6).
+- `DEVICE_FADE` 0.8 (0.7 competed with the text in light theme).
+
+### Known
+- **Phone desk behind a device:** in dark, the phone layout's ivy and posters still glow behind the
+  page (100k points in 1.62 units add up under the additive blend, so the fade dims each point but
+  not the pile). The real cherryOS screen (R2.4) and part 2's full-screen open cover it; if not,
+  fade harder on phones.
+- With `cacheComponents`, Next keeps the last route hidden (React Activity) after a navigation, so a
+  closed shell stays in the DOM, hidden, with its effects (the focus trap) unmounted.
+- Island alerts (theme, sound) aren't visible while a device is open (the nav is hidden).
+
+### [manual] for Nasheet
+- The bar (icon, "tictacOS · Files", "Esc put it down", ✕) and the hidden nav on your screens;
+  whether the dimmed desk (0.8) is right behind the pages in both themes.
+- Back / Forward and Esc on a real phone (the system Back gesture).

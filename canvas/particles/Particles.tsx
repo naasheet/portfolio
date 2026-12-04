@@ -321,7 +321,8 @@ export function Particles({
     const k = 1 - Math.exp(-Math.max(delta, 0) / SCROLL_TAU);
     scroll.current +=
       (useStore.getState().scroll.progress - scroll.current) * k;
-    const s = scroll.current;
+    // The desk never turns with the page's scroll (R2.2: it stays behind a scrolling device).
+    const s = scroll.current * (1 - r.room);
     if (u.uScroll) u.uScroll.value = s;
 
     // Pointer: parts the particles like water (3.4).

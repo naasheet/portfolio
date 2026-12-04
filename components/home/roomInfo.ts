@@ -1,5 +1,5 @@
-import { chapters } from "@/content/chapters";
 import { copy } from "@/content/copy";
+import { devices } from "@/content/devices";
 import { roomObjects, type App, type AppIconId, type RoomObjectId } from "@/content/room";
 
 /** What the hover card, phone sheet, chips, hidden links and fallback cards say about an object. */
@@ -15,7 +15,7 @@ export type RoomInfo = {
   keys: readonly string[];
   /** The footer's right side: "/work", "Hand mode", "No page". */
   where: string;
-  /** The page's route when it opens one (links go there); null for in-place actions. */
+  /** The device's route when it opens one (links go there); null for in-place actions. */
   route: string | null;
   /** The phone sheet's button. */
   cta: string;
@@ -27,8 +27,7 @@ export function roomInfo(id: RoomObjectId): RoomInfo | null {
   const o = roomObjects.find((x) => x.id === id);
   if (!o || !o.icon || !o.label || !o.line) return null;
   const opens = o.opens;
-  const route =
-    opens.kind === "page" ? (chapters.find((c) => c.id === opens.page)?.route ?? null) : null;
+  const route = opens.kind === "device" ? devices[opens.device].route : null;
   return {
     id,
     icon: o.icon,

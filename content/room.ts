@@ -7,7 +7,7 @@
  * Geometry numbers are in the model's own units (Y up, the desk at y = 0, about 13 × 5.7, the
  * wall at z ≈ −2.6); canvas/shapes/room.ts fits the whole desk into the view afterwards.
  */
-import type { PageId } from "./chapters";
+import type { DeviceId } from "./devices";
 
 export type RoomObjectId =
   | "laptop"
@@ -25,12 +25,13 @@ export type RoomObjectId =
   | "plant";
 
 /**
- * What clicking the object does: a page (until each device's interface exists, R2.2+), or an
- * in-place action. `none`: decorative (the mouse; the posters until their cards, R2.5).
+ * What clicking the object does: open its device (R2.2: content/devices.ts, at the device's
+ * route), or an in-place action. `none`: decorative (the mouse; the posters until their cards,
+ * R2.5). The camera stays `hand` until Tony (R2.12).
  */
 export type RoomOpens =
-  | { kind: "page"; page: PageId }
-  | { kind: "music" | "theme" | "now" | "plant" | "hand" | "terminal" | "none" };
+  | { kind: "device"; device: DeviceId }
+  | { kind: "theme" | "now" | "plant" | "hand" | "terminal" | "none" };
 
 /**
  * The faint label at rest: its prefix ("03·04", "T", "H"; "" for none) and where it sits: centred
@@ -79,8 +80,6 @@ export type RoomObject = {
   /** The phone sheet's button; default "Open <label>". */
   cta?: string;
   opens: RoomOpens;
-  /** Other pages that belong to this device (the focus morph runs from it for them too). */
-  alsoPages?: readonly PageId[];
   /** Its keyboard shortcuts on Home ("3", "4" for the laptop), if any. */
   keys: readonly string[];
   /** Share of all the particles (0–1), its image face included. */
@@ -145,8 +144,7 @@ export const roomObjects: readonly RoomObject[] = [
       { icon: "resume", name: "Résumé" },
     ],
     where: "/work",
-    opens: { kind: "page", page: "work" },
-    alsoPages: ["skills"],
+    opens: { kind: "device", device: "laptop" },
     keys: ["3", "4"],
     share: 0.17,
     // The screen insert (normal 0, 0.14, 0.99): x −3.0…−0.1, y 1.019…2.802.
@@ -186,9 +184,9 @@ export const roomObjects: readonly RoomObject[] = [
     noun: "the speaker",
     icon: "smokify",
     line: "What I'm listening to. Plays in the island.",
-    where: "In the island",
-    cta: "Play Smokify",
-    opens: { kind: "music" },
+    where: "/music",
+    cta: "Open Smokify",
+    opens: { kind: "device", device: "speaker" },
     keys: ["M"],
     share: 0.06,
     phone: { x: -0.35, z: 1.25, scale: 0.72 },
@@ -217,7 +215,7 @@ export const roomObjects: readonly RoomObject[] = [
     icon: "joystation",
     line: "Arcade: Slice, Stack and the leaderboards.",
     where: "/arcade",
-    opens: { kind: "page", page: "arcade" },
+    opens: { kind: "device", device: "controller" },
     keys: ["5"],
     share: 0.07,
     phone: { x: 1.75, z: 2.95, scale: 0.72 },
@@ -238,8 +236,7 @@ export const roomObjects: readonly RoomObject[] = [
       { icon: "indore", name: "Indore" },
     ],
     where: "/about",
-    opens: { kind: "page", page: "about" },
-    alsoPages: ["contact"],
+    opens: { kind: "device", device: "phone" },
     keys: ["2", "6"],
     share: 0.06,
     // The front face (normal 0, 0.24, 0.97), inset a little from the body's edge.
@@ -408,12 +405,3 @@ export const roomTabOrder: readonly RoomObjectId[] = [
  * Not Tony: Hand mode needs a laptop.
  */
 export const roomChips: readonly RoomObjectId[] = ["phone", "laptop", "controller", "speaker"];
-
-/** The object that opens `page` (or holds it: the laptop has Skills too), if any. */
-export function roomObjectForPage(page: string): RoomObject | undefined {
-  return roomObjects.find(
-    (o) =>
-      (o.opens.kind === "page" && o.opens.page === page) ||
-      o.alsoPages?.some((p) => p === page),
-  );
-}

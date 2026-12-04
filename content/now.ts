@@ -6,17 +6,16 @@
 export const now = {
   headline: "Building this site, one chunk at a time.",
   /** The chunk in progress. */
-  chunk: "R2.1",
-  /** Finished chunks: 0.1–0.6, 1.1–1.7, 2.1–2.5, 3.1–3.6, R.1–R.7, 4.1, 4.2 (replaced), 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 5.1–5.5, 6.1–6.6, 8.1–8.5. */
-  chunksDone: 55,
+  chunk: "R2.2",
+  /** Finished chunks: 0.1–0.6, 1.1–1.7, 2.1–2.5, 3.1–3.6, R.1–R.7, 4.1, 4.2 (replaced), 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 5.1–5.5, 6.1–6.6, 8.1–8.5, R2.1. */
+  chunksDone: 56,
   /** The build plan's 72 chunks, phase R's 7 and phase R2's 16. */
   chunksTotal: 95,
   coffeeToday: 3,
   lastCommit: {
-    hash: "cf0bf02",
+    hash: "b2218de",
     /** ISO time; the card shows it as "2 h ago". */
-    at: "2026-11-23T17:03:32+05:30",
-    message:
-      "feat(8.4): gesture legend, island activity, coach and hold-to-open",
+    at: "2026-12-03T22:46:23+05:30",
+    message: "feat(R2.1): a static, denser desk",
   },
 } as const;

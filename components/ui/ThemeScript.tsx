@@ -1,4 +1,5 @@
 import { routeTable } from "@/content/chapters";
+import { deviceRouteTable } from "@/content/devices";
 import { THEME_STORAGE_KEY } from "@/lib/theme";
 
 const KEY = JSON.stringify(THEME_STORAGE_KEY);
@@ -18,6 +19,12 @@ const applyTheme = `(function(){var d=document.documentElement;try{var t=localSt
 const applyPage = `(function(){var r=${JSON.stringify(routeTable)},p=location.pathname,i,e,id="none";if(p.length>1&&p.charAt(p.length-1)==="/")p=p.slice(0,-1);for(i=0;i<r.length;i++){e=r[i];if(p===e[1]||(e[2]&&p.indexOf(e[1]+"/")===0)){id=e[0];break}}document.documentElement.dataset.page=id})();`;
 
 /*
+ * R2.2: html[data-device] from the URL, before first paint, so a page inside a device never flashes
+ * the site nav on a load. content/devices.ts's table as JSON; DeviceWatcher keeps it in step.
+ */
+const applyDevice = `(function(){var r=${JSON.stringify(deviceRouteTable)},p=location.pathname,i,e;if(p.length>1&&p.charAt(p.length-1)==="/")p=p.slice(0,-1);for(i=0;i<r.length;i++){e=r[i];if(p===e[0]||(e[1]&&p.indexOf(e[0]+"/")===0)){document.documentElement.dataset.device=e[2];break}}})();`;
+
+/*
  * Dev only: exposes setTheme('light' | 'dark') in the console, mirroring setTheme() in
  * lib/theme.ts (same attribute and key). Not shipped to production.
  */
@@ -33,6 +40,7 @@ const applyIntro = `(function(){try{if(location.pathname==="/"&&!matchMedia("(pr
 const script =
   applyTheme +
   applyPage +
+  applyDevice +
   applyIntro +
   (process.env.NODE_ENV === "production" ? "" : devHelper);
 

@@ -1,6 +1,8 @@
 import { ARLayerSlot } from "@/components/ar/ARLayerSlot";
 import { ChatBubbleSlot } from "@/components/chat/ChatBubbleSlot";
 import { TerminalDrawerSlot } from "@/components/terminal/TerminalDrawerSlot";
+import { Suspense } from "react";
+import { DeviceWatcher } from "./DeviceWatcher";
 import { MountCounter } from "./MountCounter";
 import { RouteWatcher } from "./RouteWatcher";
 
@@ -18,6 +20,10 @@ export function PersistentLayer() {
     >
       <MountCounter />
       <RouteWatcher />
+      {/* useSearchParams (?app=) needs a boundary; it renders nothing either way. */}
+      <Suspense fallback={null}>
+        <DeviceWatcher />
+      </Suspense>
       <div className="layer-corner-right pointer-events-auto absolute">
         <ChatBubbleSlot />
       </div>

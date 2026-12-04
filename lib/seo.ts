@@ -33,9 +33,15 @@ type PageWithMeta = keyof typeof copy.meta.pages;
 /** Title, description, canonical URL and share text for one of the content pages. */
 export function pageMetadata(id: PageWithMeta): Metadata {
   const page = chapters.find((c) => c.id === id);
-  const title = page?.name ?? id;
-  const description = copy.meta.pages[id];
-  const url = page?.route ?? "/";
+  return routeMetadata(page?.name ?? id, copy.meta.pages[id], page?.route ?? "/");
+}
+
+/** The same for any other route (R2.2: /music). */
+export function routeMetadata(
+  title: string,
+  description: string,
+  url: string,
+): Metadata {
   const full = `${title} · ${profile.name}`;
   return {
     title,

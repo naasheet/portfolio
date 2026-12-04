@@ -91,6 +91,32 @@ export function takeSharedNav(): boolean {
  * transition). `shared` (4.5): where the View Transitions API exists and motion is allowed, push
  * at once and let the <ViewTransition> pair morph instead of the exit / enter fade.
  */
+/**
+ * The path the desk (Home) last pushed (R2.2), or null once any other page pushes. Closing a
+ * device on exactly that path goes Back to the desk instead of pushing it again, so the history
+ * stays desk → device, as when the terminal page returns (6.6).
+ */
+let homeEntry: string | null = null;
+
+/** True when `path` was pushed straight from the desk. */
+export function cameFromHome(path: string): boolean {
+  return homeEntry === path;
+}
+
+/** The exit, then Back (R2.2: closing a device the desk opened). Reduced motion: Back at once. */
+export function leaveBack(): void {
+  if (leaving) return;
+  rememberScroll(window.location.pathname, window.scrollY);
+  setScrollPath(window.location.pathname);
+  homeEntry = null;
+  if (prefersReducedMotion()) {
+    window.history.back();
+    return;
+  }
+  setLeaving(true);
+  pending = setTimeout(() => window.history.back(), PAGE_EXIT_MS);
+}
+
 export function navigate(
   router: PushRouter,
   href: string,
@@ -100,6 +126,10 @@ export function navigate(
   }: { immediate?: boolean; shared?: boolean } = {},
 ): void {
   if (leaving) return;
+  homeEntry =
+    window.location.pathname === "/"
+      ? new URL(href, window.location.href).pathname
+      : null;
   rememberScroll(window.location.pathname, window.scrollY);
   // Until the next page takes over, nothing files positions (the exit doesn't scroll).
   setScrollPath(window.location.pathname);

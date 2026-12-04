@@ -2,8 +2,14 @@
 
 import { useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
-import { fallbackMood, SCATTER_FADE, shapePageAt } from "@/content/chapters";
-import { roomObjectForPage, roomObjects } from "@/content/room";
+import {
+  chapters,
+  fallbackMood,
+  type Chapter,
+  SCATTER_FADE,
+  shapePageAt,
+} from "@/content/chapters";
+import { DEVICE_FADE, deviceAt } from "@/content/devices";
 import { SCREEN_ROWS } from "./shapes/deskTextures";
 import { gsap } from "@/lib/motion/gsap";
 import { finishIntro } from "@/lib/motion/intro";
@@ -63,19 +69,10 @@ function layoutState(phone: boolean) {
   };
 }
 
-/** The room object (content/room.ts index) to focus for a move between two routes, or -1. */
-function focusFor(from: string | null, to: string): number {
-  const prev = from ? shapePageAt(from) : undefined;
-  const next = shapePageAt(to);
-  const page =
-    next?.shape.kind === "room" && prev
-      ? prev.id
-      : prev?.shape.kind === "room" && next
-        ? next.id
-        : null;
-  const object = page ? roomObjectForPage(page) : undefined;
-  return object ? roomObjects.indexOf(object) : -1;
-}
+/** Home: the desk, which also stays behind every open device (R2.2). */
+const HOME: Chapter | undefined = chapters.find(
+  (c) => c.shape.kind === "room",
+);
 
 /**
  * Route → shape (R.2, CLAUDE.md §2). The six pages' own routes morph to their shape and mood;
@@ -88,16 +85,18 @@ function focusFor(from: string | null, to: string): number {
  * instantly (CLAUDE.md §10).
  *
  * Home is the particle room (R.3): its desktop or phone layout by a live media query, so
- * resizing across 768 px re-morphs without a reload. Leaving the room for a page, or coming
- * back from one (R.4), focuses that page's object: it grows into (or back out of) the page's
- * shape first while the rest bursts and re-forms, so Back runs the same move in reverse.
+ * resizing across 768 px re-morphs without a reload.
+ *
+ * Devices (R2.2): a route that opens a device (content/devices.ts) keeps the desk, pulled toward
+ * the background (DEVICE_FADE), so opening and closing a device only dims and brightens it. The
+ * pages' own shapes (sphere, laptop, rings, controller, envelope) and R.4's focus morph are no
+ * longer on any route; the shapes stay registered for the terminal's `particles <shape>`.
  */
 export function RouteMorph({ pathname }: { pathname: string }) {
   const scene = useThree((s) => s.scene);
   const reduced = useReducedMotion();
   const phone = useMediaQuery(PHONE_QUERY);
   const first = useRef(true);
-  const previous = useRef<string | null>(null);
   const intro = useStore((s) => s.ui.intro);
   const introTimeline = useRef<gsap.core.Timeline | null>(null);
   const override = useStore((s) =>
@@ -169,20 +168,19 @@ export function RouteMorph({ pathname }: { pathname: string }) {
 
   useEffect(() => {
     let cancelled = false;
-    const current = shapePageAt(pathname);
-    fadeTo(current ? 0 : SCATTER_FADE, { instant: reduced || first.current });
+    const onDevice = deviceAt(pathname) !== null;
+    const current = onDevice ? HOME : shapePageAt(pathname);
+    fadeTo(onDevice ? DEVICE_FADE : current ? 0 : SCATTER_FADE, {
+      instant: reduced || first.current,
+    });
     first.current = false;
 
-    const from = previous.current;
-    previous.current = pathname;
     // Home before its intro has finished: the intro effect above drives the particles.
     if (current?.shape.kind === "room" && intro !== "done") return;
     // The terminal's `particles <shape>` (6.5) replaces the page's shape while you stay here.
     const isRoom = override
       ? override === "home"
       : current?.shape.kind === "room";
-    const focus =
-      override || reduced || !getRoom() ? -1 : focusFor(from, pathname);
     const base = override ?? (current ? current.id : "scatter");
     const id = base + (isRoom && phone ? PHONE_SUFFIX : "");
     const apply = () => {
@@ -191,7 +189,7 @@ export function RouteMorph({ pathname }: { pathname: string }) {
         ParticleMesh | undefined;
       const shape = getShape(id);
       if (!mesh || !shape) return;
-      morphTo(mesh, shape, { instant: reduced, focus });
+      morphTo(mesh, shape, { instant: reduced });
       moodTo(current?.mood ?? fallbackMood, { instant: reduced });
       // The room is laid out for the whole view: centred when it's an override on another page.
       const place =
@@ -204,7 +202,7 @@ export function RouteMorph({ pathname }: { pathname: string }) {
         roomTo({ room: 0 }, { instant: reduced });
       }
     };
-    // `particles --explode` returns here (and focus never applies to a return).
+    // `particles --explode` returns here.
     reapply.current = () => {
       if (cancelled) return;
       const mesh = scene.getObjectByName("particles") as

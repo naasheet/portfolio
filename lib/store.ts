@@ -15,6 +15,7 @@
 import { create } from "zustand";
 import { subscribeWithSelector } from "zustand/middleware";
 import type { PageId } from "@/content/chapters";
+import type { DeviceId } from "@/content/devices";
 import type { RoomObjectId } from "@/content/room";
 import { storage } from "./browser";
 import { getTheme, setTheme, type Theme } from "./theme";
@@ -53,6 +54,17 @@ export type ScrollSlice = {
   /** FAST. 0–1 scroll progress through the current page (RouteWatcher, R.2). */
   progress: number;
   setProgress: (progress: number) => void;
+};
+
+/**
+ * The open device and its app (R2.2), from the URL (content/devices.ts deviceAt). Written only by
+ * DeviceWatcher (persistent layer); the shell, the canvas and the nav read it. null on the desk
+ * and on pages outside a device.
+ */
+export type DeviceSlice = {
+  id: DeviceId | null;
+  app: string | null;
+  set: (id: DeviceId | null, app: string | null) => void;
 };
 
 /** Which of the six pages is on screen (R.1). Written only by RouteWatcher, from the URL. */
@@ -198,6 +210,7 @@ export type StoreState = {
   audio: AudioSlice;
   scroll: ScrollSlice;
   page: PageSlice;
+  device: DeviceSlice;
   room: RoomSlice;
   ar: ArSlice;
   ui: UiSlice;
@@ -248,6 +261,15 @@ export const useStore = create<StoreState>()(
         id: null,
         set: (id) => {
           if (get().page.id !== id) patch("page", { id });
+        },
+      },
+
+      device: {
+        id: null,
+        app: null,
+        set: (id, app) => {
+          const d = get().device;
+          if (d.id !== id || d.app !== app) patch("device", { id, app });
         },
       },
 

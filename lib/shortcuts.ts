@@ -8,6 +8,7 @@
 import { chapters } from "@/content/chapters";
 import { copy } from "@/content/copy";
 import { storage } from "./browser";
+import { closeDevice } from "./devices";
 import { island } from "./island";
 import { navigate, type PushRouter } from "./motion/pageTransition";
 import { getMusic, startMusic } from "./music";
@@ -130,13 +131,16 @@ export function setHandMode(hand: boolean): void {
   else ar.setExplainerOpen(true);
 }
 
-/** Close the most recent thing that's open and isn't an overlay (overlays handle Esc). */
+/**
+ * Close the most recent thing that's open and isn't an overlay (overlays handle Esc): the chat,
+ * the terminal, an expanded island card, and last the open device (R2.2), back to the desk.
+ */
 function closeWhatsOpen(): boolean {
   const { ui } = useStore.getState();
   if (ui.chatOpen) ui.setChatOpen(false);
   else if (ui.terminalOpen) ui.setTerminalOpen(false);
   else if (island.isExpanded()) island.collapse();
-  else return false;
+  else return router ? closeDevice(router) : false;
   return true;
 }
 

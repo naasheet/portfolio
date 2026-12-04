@@ -130,13 +130,13 @@ app/
   layout.tsx            # mounts Canvas, Gate, Nav, PersistentLayer, Cursor ONCE
   template.tsx          # page-transition enter
   page.tsx              # Home: the desk (R2; was the particle room, R.3)
-  about/page.tsx        # one page each (R.1); placeholders until Phase 4
-  work/page.tsx
-  work/[slug]/page.tsx  # case studies
-  skills/page.tsx
-  contact/page.tsx
-  arcade/               # layout.tsx, page.tsx, slice/, stack/
-  music/page.tsx        # Smokify (R2)
+  (laptop)/             # R2.2 route groups: each layout.tsx renders <DeviceShell device="…">
+    work/page.tsx       #   (URLs unchanged; the shell stays mounted across one device's routes)
+    work/[slug]/page.tsx  # case studies
+    skills/page.tsx
+  (phone)/about/page.tsx, (phone)/contact/page.tsx
+  (controller)/arcade/  # page.tsx, slice/, stack/
+  (speaker)/music/page.tsx  # Smokify (R2.5); a placeholder since R2.2
   terminal/page.tsx
   credits/page.tsx
   dev/page.tsx
@@ -155,7 +155,7 @@ components/
   media/                # Img, LoopVideo, Avatar
   providers/            # SmoothScroll and other app-wide client wiring (render nothing or wrap)
   home/                 # the desk's DOM: overlay, hover card, links, phone sheet, cards (R.4–R.5, reworked in R2)
-  devices/              # R2: DeviceShell.tsx, plus one folder per interface: tictacos/, cherryos/, tony/,
+  devices/              # R2: DeviceShell.tsx (R2.2), plus one folder per interface: tictacos/, cherryos/, tony/,
                         # joystation/, smokify/ (each owns its fonts, tokens and components)
   chapters/             # PagePlaceholder (ChapterSection was removed in R.1)
   about/  work/  skills/  # About.tsx (4.3), Work.tsx (4.4), Skills.tsx (4.6): one client component per content page
@@ -173,6 +173,7 @@ lib/
   hooks/                # useReducedMotion, useMediaQuery, useFocusTrap, useCountUp …
   fs.ts                 # virtual filesystem built from content/
   island.ts             # the nav island's activity / alert store (2.4)
+  devices.ts            # R2.2: openDevice() / closeDevice() (route table: content/devices.ts)
   music.ts              # 5.1: startMusic() / getMusic(); loads lib/audio/engine.ts on demand
   terminal/             # 6.1: types.ts (output lines), session.ts (scrollback, prompt, cwd), history.ts
 mdx-components.tsx      # MDX element styles + the case-study components (required by @next/mdx)
@@ -199,7 +200,8 @@ Put new code in the folder that owns it. Don't create new top-level folders with
    island and the menu read it, and the canvas morphs per route (`canvas/RouteMorph.tsx`). DOM code never imports `canvas/` (it would also pull
    three into first-load JS).
 2. **Store slices:** `audio` (playing, track, volume, bass/mid/high levels), `scroll`
-   (progress), `page` (id: which of the six pages, or null), `room` (hot object; `view`, the
+   (progress), `page` (id: which of the six pages, or null), `device` (R2.2: the open device and
+   app, from the URL; only DeviceWatcher writes it), `room` (hot object; `view`, the
    canvas's projected object boxes, mutated in place), `ar` (enabled, status, explainer open and camera found (8.1), hand: x/y, dwell, scrolling, swipe, palm hold), `ui` (terminal open,
    chat open, chat streaming, sound enabled), `theme`, `particles` (6.5: the terminal's shape override and
    explode count, read by the canvas).
@@ -601,9 +603,14 @@ canvas, music, terminal, AR and Slice are the identity of the site; never cut th
 **R2 (the desk) is defined (2026-12-03, see "R2 — the desk"):** Home moves from `room.glb` to
 `desk.glb` and pages move into device interfaces. Its chunks aren't numbered yet. Where the R.3–R.6
 notes below (room objects, frame / pencils / mug / headphones / envelope, `uHot[9]`) disagree with
-R2, R2 wins. **R2.1 is done** (the desk, hover card v2 with app icons, phone sheet and chips). Next
-in R2: R2.2 (the device shell). Per-chunk notes: `docs/r2-progress.md`. First-load JS on `/`:
-214.7 KB after R2.1.
+R2, R2 wins. **R2.1 is done** (the desk, hover card v2 with app icons, phone sheet and chips).
+**R2.2 part 1 of 3 is done** (2026-12-04): route groups and `<DeviceShell>`, `content/devices.ts`
+(route → device + app, `?app=`), the store's `device` slice (DeviceWatcher), Esc / Back / the bar's
+close to the desk, the nav hidden while a device is open, a `/music` placeholder, and device routes
+keep the desk dimmed (`DEVICE_FADE`; the page shapes and R.4's focus morph are off every route).
+Next: R2.2 part 2 (laptop and phone transitions, phones' shared grow), then part 3 (camera,
+controller, speaker). Per-chunk notes: `docs/r2-progress.md`. First-load JS on `/`: 216.2 KB after
+R2.2 part 1 (214.7 after R2.1).
 
 Current phase: **9 — Games** (9.1, the game shell, is next). Phase 8 (AR, 8.1–8.5) is complete.
 Phase 6 (Terminal, 6.1–6.6) is complete. Build order changed after 6.6: Phase 7 (Chatbot) now comes after Phase 9 and before Phase 10 (§14); until then the
