@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, type ReactNode } from "react";
 import { cherryCopy } from "@/content/cherryos";
 import { profile } from "@/content/profile";
-import { socials } from "@/content/socials";
+import { platformName, socials } from "@/content/socials";
 import { launch, toHome } from "../apps";
 import { ClockText } from "../ClockText";
 
@@ -29,15 +29,6 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-const PLATFORM: Record<string, string> = {
-  github: "GitHub",
-  linkedin: "LinkedIn",
-  instagram: "Instagram",
-  x: "X",
-  dribbble: "Dribbble",
-  behance: "Behance",
-  email: "Email",
-};
 
 /**
  * Contacts → My Card = the About page (R2.4, board "About me — My Card"): a contact poster with my
@@ -115,10 +106,10 @@ export function ContactsApp() {
           <Mail className="size-[18px]" />
           {t.actions.mail}
         </a>
-        <a className={action} href={profile.resume} target="_blank" rel="noopener">
+        <button type="button" className={action} onClick={() => launch(router, "resume")}>
           <FileText className="size-[18px]" />
           {t.actions.resume}
-        </a>
+        </button>
         <button
           type="button"
           className={action}
@@ -164,7 +155,7 @@ export function ContactsApp() {
             </a>
           </Field>
           {socials.map((s) => (
-            <Field key={s.platform} label={PLATFORM[s.platform] ?? s.platform}>
+            <Field key={s.platform} label={platformName[s.platform]}>
               <a className="cherry-link" href={s.url} target="_blank" rel="noopener noreferrer">
                 {s.handle} ↗
               </a>

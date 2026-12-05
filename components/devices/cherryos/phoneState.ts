@@ -17,9 +17,11 @@ export type PhoneState = {
   lock: LockState;
   app: CherryScreenId | null;
   notified: boolean;
+  /** Search's sheet is open (Home's pill, Photos' search, a pull down on Home). */
+  search: boolean;
 };
 
-let state: PhoneState = { lock: "off", app: null, notified: false };
+let state: PhoneState = { lock: "off", app: null, notified: false, search: false };
 const serverState: PhoneState = state;
 const listeners = new Set<() => void>();
 
@@ -28,7 +30,8 @@ function set(patch: Partial<PhoneState>) {
   if (
     next.lock === state.lock &&
     next.app === state.app &&
-    next.notified === state.notified
+    next.notified === state.notified &&
+    next.search === state.search
   )
     return;
   state = next;
@@ -47,7 +50,7 @@ export function resetPhone(locked: boolean, app: CherryScreenId | null): void {
   origin = null;
   // Only a change of app needs keeping quiet (else the flag would mute the next real open).
   quiet = app !== state.app;
-  set({ lock: locked ? "on" : "off", app, notified: false });
+  set({ lock: locked ? "on" : "off", app, notified: false, search: false });
 }
 
 export const showNotification = () => set({ notified: true });
@@ -81,7 +84,10 @@ export function takeOrigin(): Frame | null {
 export function openScreen(app: CherryScreenId, from?: Frame | null): void {
   if (state.app === app) return;
   origin = from ?? null;
-  set({ app });
+  set({ app, search: false });
 }
 
 export const goHome = () => set({ app: null });
+
+export const openSearch = () => set({ search: true });
+export const closeSearch = () => set({ search: false });

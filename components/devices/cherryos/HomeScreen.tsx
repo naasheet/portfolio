@@ -11,9 +11,12 @@ import { gsap } from "@/lib/motion/gsap";
 import { cn } from "@/lib/utils";
 import { DOCK_APPS, frameIn, HOME_APPS, launch, type CherryAppId } from "./apps";
 import { CherryIcon } from "./CherryIcon";
-import { getPhone, getServerPhone, subscribePhone } from "./phoneState";
+import { getPhone, getServerPhone, openSearch, subscribePhone } from "./phoneState";
 
 const t = cherryCopy.home;
+
+/** A pull this far down (CSS px) on Home opens Search. */
+const PULL = 60;
 
 /** Launch from an icon: the app grows out of the tile's frame. */
 function useLaunch() {
@@ -66,6 +69,7 @@ export function HomeScreen() {
   const phone = useSyncExternalStore(subscribePhone, getPhone, getServerPhone);
   const root = useRef<HTMLDivElement>(null);
   const open = useLaunch();
+  const pull = useRef<number | null>(null);
 
   useEffect(() => {
     const el = root.current;
@@ -109,6 +113,17 @@ export function HomeScreen() {
       className={cn("cherry-home", phone.lock === "on" && "invisible")}
       aria-hidden={phone.lock === "on" || phone.app !== null}
       inert={phone.lock === "on" || phone.app !== null}
+      // Pull down anywhere on Home (not on an app) for Search.
+      onPointerDown={(e) => {
+        if (e.button !== 0 || (e.target as Element).closest("button, a")) return;
+        pull.current = e.clientY;
+      }}
+      onPointerUp={(e) => {
+        const y0 = pull.current;
+        pull.current = null;
+        if (y0 !== null && e.clientY - y0 > PULL) openSearch();
+      }}
+      onPointerCancel={() => (pull.current = null)}
     >
       <MeWidget onOpen={open("contacts")} />
 
@@ -128,12 +143,17 @@ export function HomeScreen() {
         ))}
       </ul>
 
-      {/* In hand: Search (decorative until part 2's Spotlight-like search). On a real phone:
-          the way back to the desk. */}
-      <span data-fly aria-hidden className="cherry-glass cherry-pill cherry-only-hand">
+      {/* In hand: Search. On a real phone the pill is the way back to the desk, and Search is a
+          pull down on Home (as on a phone). */}
+      <button
+        type="button"
+        data-fly
+        className="cherry-glass cherry-pill cherry-only-hand cherry-press"
+        onClick={openSearch}
+      >
         <Search className="size-3.5" strokeWidth={2.5} />
         {t.search}
-      </span>
+      </button>
       <button
         type="button"
         data-fly

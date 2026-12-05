@@ -865,3 +865,97 @@ Frames: `R2.4_cherryOS_01`–`04` (the prompt's `docs/frames/r2/` doesn't exist;
   desk always work).
 - The wallpaper and the drawn icons by eye (originals; nothing copies a real phone's icons).
 - The copy in `content/cherryos.ts`, and `profile.openTo`.
+
+---
+
+## R2.4 cherryOS (phone) — part 2 of 3: Messages, Photos, the small apps, Search (2026-12-05)
+
+Frames: `R2.4_cherryOS_02` (Messages start / typing / sent, Photos) and `_03` (on a real phone).
+
+### Decisions (Nasheet: "go" on the plan)
+- **"Hiring" is a real topic:** `supabase/migrations/004_contact_hiring.sql` adds `hiring` to the
+  table's check; `CONTACT_TOPICS` and `copy.contact.topics` have it. Quick replies: Hiring →
+  `hiring`, A project → `project`, Just saying hi → `hi` (`collab` stays for the terminal).
+  **[manual] Run 004 in Supabase before deploying:** until then a Hiring message gets a 500 and
+  Messages says "Something broke on my side".
+- **Photos until there are photos:** 12 dim tiles marked "[Photo]" and "[Your photos] · desk,
+  places, people" (TODO(content)). `Photo` gained optional `taken` ("YYYY-MM-DD", checked by
+  check-content) and `collection` ("desk" | "places" | "people").
+- **Search on a real phone:** a pull down on Home (the pill there is Back to the desk).
+- **The typing dots loop** only while a reply is coming (1.2 s), still under reduced motion
+  (added to CLAUDE.md §8's loops).
+
+### Done
+- **Messages = Contact** (`apps/messagesState.ts` + `MessagesApp.tsx`): my hello and question, the
+  three quick replies, then name → email → message, one at a time. Each answer is checked with
+  the form's rules (`checkField`) and a wrong one gets the form's own words as my reply ("That
+  email looks unfinished. Missing the .com?"), then I wait for it again. Every reply of mine comes
+  after the typing dots (`TYPING_MS` 1.2 s; 300 ms under reduced motion). The last answer posts
+  the same body as the 4.7 form (topic, name, email, message, empty honeypot) to `/api/contact`:
+  "Sending…" → "Delivered" under your bubble, then "Got it, Riya. I'll reply to … within a day. —
+  Nasheet" and a "Send another" chip (it skips name and email the second time). Failures (429, 5xx,
+  offline) answer with the form's lines and a "Try again" chip that resends. Your bubbles are blue,
+  mine grey; new bubbles rise in (260 ms, an overshooting ease, CSS); the conversation outlives
+  closing the app during the visit. The header's avatar opens My Card.
+- **The keyboards:** in hand, a drawn keyboard (`DrawnKeyboard.tsx`) slides up while the field has
+  focus: letters, 123 (with @ and .), shift, delete, space, send; clicking keys types into the
+  field (keys never take focus); your own typing lights the matching key. On a real phone the
+  phone's keyboard, the composer kept above it through `visualViewport`. The field is a growing
+  textarea (Return sends, Shift+Return a new line).
+- **Photos** (`PhotosApp.tsx`, `PhotoViewer.tsx`): the library grid (4 columns), Years / Months /
+  Days (5 / 4 / 3 columns, grouped by `taken`, disabled until a photo is dated) and All, the glass
+  tab bar (Library, Collections: one album per `collection`, disabled until set) and its search
+  button (opens Search). A photo opens full screen: "3 of 12", the caption, ← → / swipe, Esc or ✕
+  (Esc stops there; the phone stays up).
+- **Indore:** an original drawn map with the pin, where I am, my local time, how far ahead or
+  behind you that is, and "Open in OpenStreetMap ↗". **Calendar:** this month where I am, today
+  in the cherry red, my availability and reply time, "No events." **Settings:** my row, the site's
+  real switches (Dark appearance, Sound, Hand mode; disabled on touch) and About (name, software,
+  the real stack, typeface, a joke: TODO(content)). **Links:** email, the résumé, and each social
+  as a plain row (no third-party logos). **Résumé:** the PDF in the phone with Download; a real
+  phone opens the PDF itself (iOS draws only the first page in a frame). My Card's résumé action
+  opens it too.
+- **Search** (`SearchSheet.tsx`, `searchIndex.ts`): Home's pill, Photos' search, or a pull down on
+  Home. The phone's apps, my card's fields (by their label: "studying"), projects (a case study
+  opens on the laptop), the site's pages (About and Contact stay in the phone) and links; ↑ ↓,
+  Return opens the top hit, Esc / Cancel closes. The ranking moved from tictacOS's Spotlight to
+  `lib/search.ts` (`rankHits`), shared by both.
+- **Shared:** `apps/AppHeader.tsx` (back + large title), `AppScroll`, `AppRow`, `useClientValue`;
+  `platformName` in `content/socials.ts`. `SoonApp` is gone. Text fields show focus on their own
+  border (no ring inside the field).
+
+### Checked
+- In a separate worktree with its own fresh `npm ci` (the project's `node_modules` is still
+  waiting for Nasheet's repair): `typecheck`, `lint`, `test` (**189**, +7: the hiring topic, answer
+  checks, failure lines, the whole conversation with fake timers and a stubbed fetch, retry, Send
+  another, Search), `build`.
+- **Browser (production build, `/api/contact` intercepted: no real email):** at 1440 dark, from
+  `/contact`: Hiring → name → "riya@studio" (the unfinished-email reply) → "riya@studio.in" →
+  message; the posted body was exactly `{ topic: "hiring", name, email, message, website: "" }`;
+  "Delivered" and the auto-reply (screenshots ≈ the board's typing and sent frames, the drawn
+  keyboard up while typing). Each app opened from Home (Photos ≈ the board; Indore, Calendar,
+  Settings, Links, Résumé). Search "eco" → Return → `/work/eco-waste-analyzer`. At 390: no drawn
+  keyboard, the real-phone Messages frame, a pull down on Home opens Search and Esc closes only
+  Search. No console errors, no sideways scroll.
+- **First-load JS on `/`, measured the same way on both builds** (gzip of every module `<script
+  src>` in `/`'s HTML): **bf27110 255.5 KB → now 255.6 KB** (+0.1: "Hiring" in the shared `copy`).
+  The 216.8 KB recorded after R2.3 came from the old, lost script and isn't comparable; 255.5 is
+  that same commit measured this way. Nothing of cherryOS is in `/`'s chunks.
+
+### Known
+- Light theme: still the board's dark in both themes (part 3).
+- Photos' "Select" from the board isn't built (there's nothing to do with a selection yet).
+- Search's results don't include skills or terminal commands (tictacOS's Spotlight has them;
+  the phone is About / Contact).
+
+### Left (part 3)
+- The light theme (cherryOS follows the theme), the reduced-motion pass, the frame check against
+  every board screen, CLAUDE.md's R2.4 notes, and the 004 migration once Nasheet has run it.
+
+### [manual] for Nasheet
+- **Run `supabase/migrations/004_contact_hiring.sql`**, then send yourself one message through
+  Messages (a Hiring one) and check the email's subject says "[Hiring]".
+- The conversation's copy (`content/cherryos.ts` › messages), the typing pace (1.2 s) by feel, the
+  drawn keyboard's look; Messages on a real phone (the keyboard pushing the composer up, iOS and
+  Android).
+- Your photos for Photos (`profile.photos` with `taken` and `collection`), and Settings' jokes.

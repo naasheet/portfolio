@@ -300,7 +300,8 @@ Put new code in the folder that owns it. Don't create new top-level folders with
 - **Motion:** one signature move per chapter, and everything else quiet. Only the status dot,
   the now-playing bars, the terminal cursor (added in 1.4, approved), the mouse cursor's
   orbiting specks (Orbit board, 1.7; paused when the pointer leaves or the tab is hidden), the
-  entry gate's loading spinner (2.2, only while the gate is up) and the gesture legend's tiny hand
+  entry gate's loading spinner (2.2, only while the gate is up), cherryOS's typing dots (R2.4, only
+  while a reply is coming, 1.2 s; still under reduced motion) and the gesture legend's tiny hand
   drawings (8.4, only while Hand mode shows the legend; transform only; still under reduced
   motion) loop.
 - **Copy:** short, first person, a little funny. Labels say what happens. Every string lives
@@ -633,7 +634,13 @@ and full screen on phones; the lock screen (always from the desk, Nasheet), unlo
 (`/about?app=home`, `devices.phone.deskApp`), apps growing from their icon, the home indicator,
 liquid glass, My Card (/about); Messages is the start screen + the 4.7 form until part 2.
 `PageFallback` lives in `components/devices/`. SF Pro Rounded Bold (`--font-sf-rounded`) is the
-phone's own font. Next: R2.4 part 2 (Messages, Photos, the small apps). Per-chunk notes: `docs/r2-progress.md`. First-load JS on `/`: 216.8 KB after R2.3
+phone's own font. **R2.4 part 2 of 3 is done** (2026-12-05): Messages = Contact as a
+conversation (`cherryos/apps/messagesState.ts`, the same /api/contact body; the drawn keyboard in
+hand), Photos, Indore, Calendar, Settings, Links, the résumé in the phone, Search (ranking shared in
+`lib/search.ts`). Contact topics gained `hiring` (**[manual] run `supabase/migrations/004_contact_hiring.sql`**).
+**First-load JS on `/`: 255.6 KB** (bf27110: 255.5) measured as the gzip of every module `<script src>`
+in `/`'s HTML; the 216.8 KB figures before came from a lost script and aren't comparable. Next: R2.4
+part 3 (light theme, reduced motion, frame check). Per-chunk notes: `docs/r2-progress.md`. First-load JS on `/`: 216.8 KB after R2.3
 part 1 (214.7 after R2.1). **React 19 holds a Suspense reveal ~300 ms:** anything lazy that must start
 with a canvas move is loaded by hand and rendered directly (CameraSlot), not with next/dynamic. **No CSS Modules here:** the Turbopack rule makes every `*.css`
 global; device styles are prefixed global files (`tictacos/tictacos.css`, `cherryos/cherryos.css`).

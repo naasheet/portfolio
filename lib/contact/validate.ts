@@ -4,7 +4,8 @@
  * content/copy.ts. Keep the limits in step with supabase/migrations/001_contact.sql.
  */
 
-export const CONTACT_TOPICS = ["project", "collab", "hi"] as const;
+// "hiring" (R2.4, cherryOS Messages) needs supabase/migrations/004_contact_hiring.sql.
+export const CONTACT_TOPICS = ["project", "collab", "hi", "hiring"] as const;
 export type ContactTopic = (typeof CONTACT_TOPICS)[number];
 
 export const CONTACT_LIMITS = { name: 100, email: 254, message: 2000 } as const;

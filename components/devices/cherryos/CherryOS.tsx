@@ -15,6 +15,7 @@ import { sfRounded } from "./fonts";
 import { HomeIndicator } from "./HomeIndicator";
 import { HomeScreen } from "./HomeScreen";
 import { LockScreen } from "./LockScreen";
+import { SearchSheet } from "./SearchSheet";
 import {
   getPhone,
   getServerPhone,
@@ -157,6 +158,7 @@ export function CherryOS() {
           <Wallpaper home={phone.lock !== "on"} />
           <HomeScreen />
           <AppLayer />
+          {phone.search && phone.lock === "off" ? <SearchSheet /> : null}
           <LockScreen />
           <StatusBar />
           <div aria-hidden className="cherry-island" />

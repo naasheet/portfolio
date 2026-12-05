@@ -25,7 +25,14 @@ export type CherryAppId =
 
 /** Apps that open a screen inside the phone. */
 export type CherryScreenId =
-  "contacts" | "messages" | "photos" | "indore" | "calendar" | "settings" | "links";
+  | "contacts"
+  | "messages"
+  | "photos"
+  | "indore"
+  | "calendar"
+  | "settings"
+  | "links"
+  | "resume";
 
 const SCREENS: ReadonlySet<string> = new Set<CherryScreenId>([
   "contacts",
@@ -35,6 +42,7 @@ const SCREENS: ReadonlySet<string> = new Set<CherryScreenId>([
   "calendar",
   "settings",
   "links",
+  "resume",
 ]);
 export const isScreen = (id: string): id is CherryScreenId => SCREENS.has(id);
 
@@ -94,16 +102,18 @@ export function frameIn(screen: HTMLElement | null, el: Element | null): Frame |
 
 /** Launch an app from Home, the dock or a shortcut. */
 export function launch(router: PushRouter, app: CherryAppId, from?: Frame | null): void {
+  // The résumé inside the phone in hand; a real phone opens the PDF itself (iOS draws only the
+  // first page of a PDF in a frame).
+  if (app === "resume" && window.matchMedia("(max-width: 47.99rem)").matches) {
+    window.open(profile.resume, "_blank", "noopener");
+    return;
+  }
   if (isScreen(app)) {
     openScreen(app, from);
     followRoute(router, app);
     return;
   }
   switch (app) {
-    case "resume":
-      // TODO(R2.4 part 2): the résumé inside the phone.
-      window.open(profile.resume, "_blank", "noopener");
-      return;
     case "mail":
       window.location.href = `mailto:${profile.email}`;
       return;

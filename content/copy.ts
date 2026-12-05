@@ -271,7 +271,7 @@ export const copy = {
       },
     },
     /** The chips, also the email's subject tag. */
-    topics: { project: "Project", collab: "Collab", hi: "Just saying hi" },
+    topics: { project: "Project", collab: "Collab", hi: "Just saying hi", hiring: "Hiring" },
     /** The email you get (Resend). */
     email: {
       from: "Portfolio <onboarding@resend.dev>",

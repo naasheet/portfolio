@@ -82,6 +82,9 @@ function url(where: string, value: string | undefined, schemes = ["https:"]) {
     inPublic(at(`photos[${i}].src`), photo.src);
     if (!filled(photo.alt))
       fail(at(`photos[${i}].alt`), "is required (describe the photo)");
+    // cherryOS Photos (R2.4) groups by this date.
+    if (photo.taken !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(photo.taken))
+      fail(at(`photos[${i}].taken`), `"${photo.taken}" isn't a YYYY-MM-DD date`);
   });
   for (const field of ["tagline", "offScreen"] as const) {
     if (placeholder(profile[field]))

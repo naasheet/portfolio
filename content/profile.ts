@@ -4,11 +4,19 @@
  * bracketed placeholder marked TODO(content). scripts/check-content.ts checks it on every build.
  */
 
+/** cherryOS Photos' collections (R2.4; the board's "desk, places, people"). */
+export const PHOTO_COLLECTIONS = ["desk", "places", "people"] as const;
+export type PhotoCollection = (typeof PHOTO_COLLECTIONS)[number];
+
 export type Photo = {
   /** A file under public/ (e.g. "/photos/desk.jpg"). */
   src: string;
   alt: string;
   caption: string;
+  /** When it was taken, "YYYY-MM-DD" (cherryOS Photos groups by years, months and days). */
+  taken?: string;
+  /** Which of cherryOS Photos' collections it belongs to. */
+  collection?: PhotoCollection;
 };
 
 export type Profile = {

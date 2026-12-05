@@ -5,9 +5,14 @@ import { cherryCopy } from "@/content/cherryos";
 import { gsap } from "@/lib/motion/gsap";
 import type { CherryScreenId } from "./apps";
 import { frameIn } from "./apps";
+import { CalendarApp } from "./apps/CalendarApp";
 import { ContactsApp } from "./apps/ContactsApp";
+import { IndoreApp } from "./apps/IndoreApp";
+import { LinksApp } from "./apps/LinksApp";
 import { MessagesApp } from "./apps/MessagesApp";
-import { SoonApp } from "./apps/SoonApp";
+import { PhotosApp } from "./apps/PhotosApp";
+import { ResumeApp } from "./apps/ResumeApp";
+import { SettingsApp } from "./apps/SettingsApp";
 import {
   getPhone,
   getServerPhone,
@@ -27,8 +32,18 @@ function screenOf(app: CherryScreenId) {
       return <ContactsApp />;
     case "messages":
       return <MessagesApp />;
-    default:
-      return <SoonApp title={cherryCopy.apps[app]} />;
+    case "photos":
+      return <PhotosApp />;
+    case "indore":
+      return <IndoreApp />;
+    case "calendar":
+      return <CalendarApp />;
+    case "settings":
+      return <SettingsApp />;
+    case "links":
+      return <LinksApp />;
+    case "resume":
+      return <ResumeApp />;
   }
 }
 

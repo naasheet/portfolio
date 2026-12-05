@@ -72,16 +72,124 @@ export const cherryCopy = {
       email: "email",
     },
   },
-  /** Messages until part 2 builds the conversation: the opening and the 4.7 form. */
+  /**
+   * Messages = Contact (board "Messages — start / typing / sent"): one question at a time. The
+   * errors are the 4.7 form's own lines (content/copy.ts contact.sheet.errors).
+   */
   messages: {
     name: "Nasheet",
+    openCard: "Open Nasheet's card",
     back: "Home",
     hello: "Hey 👋 I'm Nasheet.",
     ask: "What are we talking about?",
-    replies: ["Hiring", "A project", "Just saying hi"],
+    /** The three quick replies → the contact topics. */
+    replies: [
+      { label: "Hiring", topic: "hiring" },
+      { label: "A project", topic: "project" },
+      { label: "Just saying hi", topic: "hi" },
+    ] as const,
+    askName: "Nice. What's your name?",
+    askEmail: "And an email I can reply to?",
+    askMessage: "Tell me a bit about it.",
+    sent: (first: string, email: string) =>
+      `Got it, ${first}. I'll reply to ${email} within a day. — Nasheet`,
+    delivered: "Delivered",
+    sending: "Sending…",
+    retry: "Try again",
+    again: "Send another",
+    againAsk: "Anything else? What's it about?",
     field: "cherryMessage",
+    send: "Send",
+    attach: "More",
+    typing: "Nasheet is typing",
+    log: "Conversation with Nasheet",
+    pickFirst: "Pick one above first",
   },
-  /** Apps that arrive in R2.4 part 2. */
-  soon: "On its way.",
+  /** The drawn keyboard (in hand only; a real phone uses its own). */
+  keyboard: {
+    label: "Keyboard",
+    shift: "Shift",
+    delete: "Delete",
+    space: "space",
+    numbers: "123",
+    letters: "ABC",
+    send: "send",
+  },
+  photos: {
+    title: "Photos",
+    count: (n: number) => `${n} ${n === 1 ? "item" : "items"}`,
+    /** TODO(content): shown until profile.photos has photos. */
+    placeholderCount: "[Your photos]",
+    subtitle: "desk, places, people",
+    placeholder: "[Photo]",
+    select: "Select",
+    zoom: { years: "Years", months: "Months", days: "Days", all: "All" },
+    tabs: { library: "Library", collections: "Collections", search: "Search" },
+    collections: { desk: "Desk", places: "Places", people: "People" },
+    empty: "Nothing here yet.",
+    viewer: { close: "Close", prev: "Previous photo", next: "Next photo", of: (i: number, n: number) => `${i} of ${n}` },
+  },
+  indore: {
+    title: "Indore",
+    region: "Madhya Pradesh, India",
+    here: "Where I am",
+    localTime: "Local time",
+    /** "3 h 30 min ahead of you". */
+    offset: (text: string) => text,
+    ahead: "ahead of you",
+    behind: "behind you",
+    same: "Same time as you",
+    open: "Open in OpenStreetMap",
+    mapLabel: "A drawn map of Indore with a pin where I am",
+  },
+  calendar: {
+    title: "Calendar",
+    today: "Today",
+    weekdays: ["M", "T", "W", "T", "F", "S", "S"],
+    availability: "Availability",
+    replies: "Replies",
+    /** TODO(content): review. */
+    repliesLine: "Within a day, usually sooner.",
+    noEvents: "No events. Plenty of room for yours.",
+  },
+  settings: {
+    title: "Settings",
+    appearance: "Dark appearance",
+    sound: "Sound",
+    hand: "Hand mode",
+    handTouch: "Best on a laptop",
+    about: "About",
+    general: "General",
+    /** About this phone. TODO(content): the jokes. */
+    rows: [
+      { label: "Name", value: "Nasheet's phone" },
+      { label: "Software", value: "cherryOS 1.0" },
+      { label: "Built with", value: "Next.js, React, Three.js, GSAP" },
+      { label: "Typeface", value: "SF Pro" },
+      { label: "Storage", value: "Mostly memes" },
+    ],
+  },
+  links: {
+    title: "Links",
+    email: "Email",
+    resume: "Résumé",
+    resumeSub: "PDF",
+    elsewhere: "Elsewhere",
+  },
+  resume: {
+    title: "Résumé",
+    download: "Download",
+    frame: "My résumé (PDF)",
+  },
+  search: {
+    title: "Search",
+    placeholder: "Search",
+    cancel: "Cancel",
+    none: (q: string) => `No results for “${q}”`,
+    kinds: { app: "App", field: "My Card", page: "Page", project: "Project", link: "Link" },
+    pull: "Pull down for Search",
+  },
+  /** The back button of an app's header. */
+  backHome: "Home",
   homeIndicator: "Go to the home screen",
 };

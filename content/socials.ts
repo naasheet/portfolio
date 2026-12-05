@@ -37,3 +37,14 @@ export const socials: readonly Social[] = [
     url: "https://www.instagram.com/naasheet",
   },
 ];
+
+/** Each platform's name as written (cherryOS's My Card, Links and Search). */
+export const platformName: Record<Social["platform"], string> = {
+  github: "GitHub",
+  linkedin: "LinkedIn",
+  x: "X",
+  dribbble: "Dribbble",
+  behance: "Behance",
+  instagram: "Instagram",
+  email: "Email",
+};
