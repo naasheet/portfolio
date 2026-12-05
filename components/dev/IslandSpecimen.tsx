@@ -208,6 +208,19 @@ export function IslandSpecimen() {
         <Button
           variant="secondary"
           onClick={() =>
+            island.alert({
+              icon: "hand",
+              tone: "danger",
+              text: "Camera's shy?",
+              detail: "No camera, no hand.",
+            })
+          }
+        >
+          Error alert (shake)
+        </Button>
+        <Button
+          variant="secondary"
+          onClick={() =>
             toast("Couldn't reach the server", {
               kind: "error",
               action: { label: "Retry", onClick: () => toast("Sent") },

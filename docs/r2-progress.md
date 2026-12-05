@@ -1210,3 +1210,69 @@ Frames: `stuff/reference/r2/R2.8_island_01–07.png` (the prompt said `docs/fram
 - The feel of the springs (380 / 28, 300 / 24) and the 120 / 60 ms content swap; the 150 ms circle
   hover and the 500 ms long-press on a real phone; the Hand card's Pause with your camera.
 - Copy in `content/island.ts` (stack hint, Hand hint, game and sending lines).
+
+---
+
+## R2.8 Island v2 — part 2 of 3: goo, dimming, peek, hairline, shake, rolling digits, context, frame check (2026-12-05)
+
+### Done
+- **Goo** (`Island.tsx`): pill and circle sit in one shapes row (`[data-island-shapes]`). When the
+  circle appears, leaves, or the two trade places, that row gets the SVG goo filter (blur 5 → alpha
+  ×22 −9) for **340 ms**, written to the DOM in a layout effect (no re-render). The circle grows out of
+  (and shrinks back into) the pill's right edge (`TUCK_X` −30, scale 0.5). On a swap it leans 12 px
+  into the pill and back with the CSS `translate` property (Framer owns its `transform`), so the goo
+  draws the bridge. While the goo runs the content is hidden (`[data-goo]`); after it, it fades back
+  in, the circle 60 ms after the pill (`[data-goo-in]`). The leaving circle steps out of the row at once
+  (`popLayout`), so the pill or the card centres in one move. Never under reduced motion (the circle
+  fades in beside the pill).
+- **Expand dims the page:** `html[data-island-expanded]` → the nav's own fixed `::before` (scrim at
+  0.55, under the island, over the page; no portal) and the nav's sides (`[data-nav-side]` in NavRow)
+  at 40 %. 200 ms; 150 ms under reduced motion.
+- **Peek:** a 300 ms mouse rest on the pill shows the activity's `Peek` view (new optional field on
+  `ActivityView`), 4 px taller (52, 46 on phones), the title over its subtitle: music (artist · track
+  n of N), Hand mode (the live status), game (best and rank), sending (where from), Now. Leaving, a
+  click or a new primary ends it.
+- **Alert hairline:** a 1 px line under the text fills over the alert's time (CSS, `--alert-ms`); it
+  pauses while the island is hovered or focused (as the timer does) and restarts on a merge (×2).
+- **Error shake:** a `danger` alert shakes the shapes row 3 × 6 px in 300 ms (CSS `.island-shake`,
+  restarted per alert); reduced motion: the red tint only.
+- **Rolling digits:** `components/nav/island/RollingNumber.tsx` (each digit a 0–9 column moved by
+  `transform`, 200 ms; keyed from the right; plain text for screen readers). The game's score uses it
+  (pill, peek and card).
+- **Device / route context** (`components/nav/island/IslandContext.tsx`, mounted by the island, rank 5):
+  while a device is open, "tictacOS · Files" etc. stays live (visible once part 3 shows the island in
+  devices); after a route change, "01 Home" shows for 1.2 s, but only when something else is live
+  (with nothing live the idle island already says where you are).
+- /dev's island section: an "Error alert (shake)" button.
+
+### Frame check (the board's films, production build with the /dev flag, headless Chromium on the Iris Xe)
+- **Films by screencast** (Daylight, so black shapes show on the page): *a second activity splits
+  off* ✓ (bulge 60–140 ms, the neck stretches and pinches 160–220, two shapes by ~240, content in
+  after the goo, the circle a beat later); *swap primary* ✓ (the shapes trade sizes through the goo
+  bridge); *an alert interrupts a split* ✓ (the circle merges back, the alert opens, holds with the
+  hairline, collapses, splits again); *expand* ✓ (the circle merges into the growing card, the page
+  dims, the controls fade up at ~480 ms: the board says 300–420, ours waits for the goo to end);
+  *merge* ✓ (the split backwards).
+- **Frames at normal speed**, each film on its own: split p50 6.1 / p95 6.4 / max 12.1; the stack
+  joining, peek, alerts, expand and collapse max 12–18 ms; 0 frames over 20 ms once warm. The
+  first swap after a load is 12–14 ms with a real pointer path. A scripted click that moves the pointer
+  onto the circle and clicks in the same instant costs one 50–320 ms frame: the cursor's first orbit
+  ring and the swap in one frame (a keyboard swap: 18 ms; pointer resting first: 14 ms).
+- **4× CPU throttle:** idle stays 6.1 ms; transitions drop to p50 6–18 / p95 18–48 ms (some 30 fps
+  frames). Turning the goo off didn't help: it's style and paint work from the content blur, plus the
+  cursor's per-frame ring measure while the pointer is on the island. **[manual]** judge on the
+  low-end laptop; the cheaper option, if needed, is to drop the content blur on the low quality tier.
+- Phone (390): pill 42, card full width − 10 px, landing in one move (no second slide).
+- Reduced motion: no goo writes, no transform on the circle (it fades), no shake, the dim still shows.
+- `typecheck`, `lint`, `test` (213), `build`; no console errors (three's `Clock` notice only).
+  First-load JS on `/`: **255.1 KB** (unchanged).
+
+### Left (part 3)
+- Inside devices: the tictacOS notch (32 px in the menu bar), cherryOS's own Dynamic Island, top
+  centre on Tony / JoyStation / Smokify (the nav is hidden inside devices since R2.2; the device
+  context activity is already there for them), and the "In place" frames.
+
+### [manual] for Nasheet
+- The goo's look on your screen (blur 5, threshold 22 / −9 in the `<filter>`; `TUCK_X`, the 12 px swap
+  lean) and its feel at 340 ms; the 300 ms peek; the dim's strength (0.55); the score's roll.
+- Transitions on the low-end laptop (see the 4× note above).

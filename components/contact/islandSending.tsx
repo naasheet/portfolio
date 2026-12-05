@@ -45,6 +45,20 @@ const sendingView: ActivityView<SendingData> = {
       <MessageCircle aria-hidden className="size-3" fill="currentColor" />
     </Ring>
   ),
+  Peek: ({ data }) => (
+    <span className="flex items-center gap-2.5 whitespace-nowrap">
+      <Icon />
+      <span className="flex flex-col leading-tight">
+        <span className="text-footnote font-semibold text-island-text">
+          {s.title(s.to)}
+        </span>
+        <span className="text-caption-1 text-island-text-secondary">
+          {s.from[data.from]}
+        </span>
+      </span>
+      <Spinner />
+    </span>
+  ),
   Row: ({ data }) => (
     <span className="flex w-full items-center gap-3">
       <Icon />

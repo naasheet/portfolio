@@ -36,8 +36,8 @@ const ICONS: Record<AlertIcon, LucideIcon> = {
 
 /**
  * The alert shape's content (Island v2 board, 60 high): an icon in a tinted circle, the text and
- * a detail under it, an optional amber figure ("+180"), ×n when the same alert came again, and
- * dots for the alerts waiting behind it.
+ * a detail under it, an optional amber figure ("+180"), ×n when the same alert came again, dots
+ * for the alerts waiting behind it, and the progress hairline (R2.8 part 2).
  */
 export function IslandAlertView({
   alert,
@@ -50,10 +50,24 @@ export function IslandAlertView({
   return (
     <div
       className={cn(
-        "flex h-full items-center gap-3 pr-5 pl-2.5",
+        "relative flex h-full items-center gap-3 pr-5 pl-2.5",
         alert.long && "py-2.5",
       )}
     >
+      {/*
+       * The progress hairline (board, "Alert in / out"): under the text, filling over the alert's
+       * time; keyed by the count so a merge (×2) starts it again, as it does the timer.
+       */}
+      <span
+        aria-hidden
+        className="absolute right-5 bottom-1.5 left-15 h-px overflow-hidden rounded-chip bg-island-text/15"
+      >
+        <span
+          key={alert.count}
+          className="island-progress block h-full bg-island-text/60"
+          style={{ ["--alert-ms" as string]: `${alert.duration}ms` }}
+        />
+      </span>
       <AlertIconBadge alert={alert} Icon={Icon} />
       <span className={cn("flex flex-col", alert.long ? "max-w-72" : "")}>
         <span className="flex items-center gap-1.5 text-subhead font-semibold whitespace-nowrap text-island-text">

@@ -224,6 +224,32 @@ function HandRow() {
   );
 }
 
+/** Peek (R2.8 part 2): "Hand mode 28 fps" over the live status. */
+function HandPeek() {
+  const { status, fps } = useLiveText();
+  return (
+    <span className="flex items-center gap-2.5 pl-2.5 whitespace-nowrap">
+      <span aria-hidden className="size-2 rounded-chip bg-island-accent" />
+      <Hand aria-hidden className="size-4 text-island-accent" />
+      <span className="flex flex-col leading-tight">
+        <span className="flex items-baseline gap-2">
+          <span className="text-footnote font-semibold text-island-text">
+            {t.label}
+          </span>
+          <span
+            ref={fps}
+            className="text-caption-2 font-mono text-island-text-secondary tabular-nums"
+          />
+        </span>
+        <span
+          ref={status}
+          className="text-caption-1 text-island-text-secondary"
+        />
+      </span>
+    </span>
+  );
+}
+
 const handView: ActivityView<HandData> = {
   Compact: ({ data }) =>
     data.hold ? <HoldCompact hold={data.hold} /> : <LiveCompact />,
@@ -232,6 +258,8 @@ const handView: ActivityView<HandData> = {
       <Hand aria-hidden className="size-3.5" />
     </Ring>
   ),
+  Peek: ({ data }) =>
+    data.hold ? <HoldCompact hold={data.hold} /> : <HandPeek />,
   Row: () => <HandRow />,
   Expanded: () => <HandCard />,
   label: ({ hold }) => (hold ? t.label : h.label(landmarks.fps)),

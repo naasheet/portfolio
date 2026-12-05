@@ -10,6 +10,7 @@ import {
 import { ArrowRight } from "lucide-react";
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type FocusEvent,
@@ -35,6 +36,7 @@ import { cn } from "@/lib/utils";
 import { ChapterLink } from "./ChapterLink";
 import { EqBars } from "./EqBars";
 import { IslandAlertView } from "./IslandAlert";
+import { IslandContext } from "./island/IslandContext";
 import { IslandStack } from "./island/IslandStack";
 
 /** Retract the links this long after the pointer leaves (Navigation board). */
@@ -43,6 +45,12 @@ const RETRACT_MS = 400;
 const STACK_HOVER_MS = 150;
 /** Touch: holding the circle this long opens the stack instead of swapping. */
 const LONG_PRESS_MS = 500;
+/** Resting on the pill this long peeks (board, "Mouse": 4 px taller, with the subtitle). */
+const PEEK_MS = 300;
+/** The goo filter is on only while the shapes split, merge or trade places (board). */
+const GOO_MS = 340;
+/** The circle starts (and ends) tucked into the pill's right edge, so the goo draws the neck. */
+const TUCK_X = -30;
 
 type Shape = "idle" | "live" | "nav" | "alert" | "expanded";
 
@@ -118,6 +126,10 @@ export function Island() {
   const pressTimer = useRef<number | undefined>(undefined);
   const longPressed = useRef(false);
   const focusCurrentLink = useRef(false);
+  const shapes = useRef<HTMLDivElement>(null);
+  const peekTimer = useRef<number | undefined>(undefined);
+  /** The activity being peeked (an id, so a new primary is never peeked by accident). */
+  const [peekId, setPeekId] = useState<string | null>(null);
 
   const { primary, secondary, overflow, ordered } = splitLive(activities);
   const expanded = expandedId
@@ -132,6 +144,9 @@ export function Island() {
         : navOpen
           ? "nav"
           : "idle";
+
+  const peeking = shape === "live" && primary !== null && peekId === primary.id;
+  const circleId = shape === "live" && secondary ? secondary.id : null;
 
   // The stack only exists beside a live pill.
   const showStack =
@@ -155,9 +170,79 @@ export function Island() {
       window.clearTimeout(retract.current);
       window.clearTimeout(stackTimer.current);
       window.clearTimeout(pressTimer.current);
+      window.clearTimeout(peekTimer.current);
     },
     [],
   );
+
+  // Goo (board, "a second activity splits off" / "swap primary" / "an alert interrupts a split"):
+  // while the circle appears, leaves, or the two trade places, the shapes layer gets the SVG goo
+  // filter for 340 ms, so they stretch and pinch like drops. Written straight to the DOM (no
+  // re-render), before paint. Never under reduced motion.
+  const prevLive = useRef({ circle: circleId, primary: primary?.id ?? null });
+  const gooTimer = useRef<number | undefined>(undefined);
+  useLayoutEffect(() => {
+    const was = prevLive.current;
+    const now = { circle: circleId, primary: primary?.id ?? null };
+    prevLive.current = now;
+    const el = shapes.current;
+    if (!el || reduced) return;
+    const split = (was.circle === null) !== (now.circle === null);
+    const swapped =
+      was.circle !== null &&
+      now.circle !== null &&
+      (was.circle !== now.circle || was.primary !== now.primary);
+    if (!split && !swapped) return;
+    // The content waits while the shapes move (board, "Split / merge": content waits for the
+    // shapes, then a 60 ms stagger): hidden under the goo, faded back in after (CSS).
+    el.style.filter = "url(#island-goo)";
+    el.removeAttribute("data-goo-in");
+    el.setAttribute("data-goo", "");
+    // A swap: the circle leans into the pill and back, so the goo draws the bridge between
+    // them ("Shapes trade sizes through the goo bridge"). `translate`, not `transform`: Framer
+    // owns the circle's transform.
+    if (swapped)
+      el.querySelector<HTMLElement>("[data-island-circle]")?.animate(
+        [
+          { translate: "0 0" },
+          { translate: "-12px 0", offset: 0.45 },
+          { translate: "0 0" },
+        ],
+        { duration: GOO_MS, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+      );
+    window.clearTimeout(gooTimer.current);
+    gooTimer.current = window.setTimeout(() => {
+      el.style.filter = "";
+      el.removeAttribute("data-goo");
+      el.setAttribute("data-goo-in", "");
+      gooTimer.current = window.setTimeout(
+        () => el.removeAttribute("data-goo-in"),
+        300,
+      );
+    }, GOO_MS);
+  }, [circleId, primary?.id, reduced]);
+  useEffect(() => () => window.clearTimeout(gooTimer.current), []);
+
+  // Error (board): a danger alert shakes the shape, 3 × 6 px in 300 ms (CSS, transform only).
+  useLayoutEffect(() => {
+    const el = shapes.current;
+    if (!el || alert?.tone !== "danger") return;
+    el.classList.remove("island-shake");
+    // Restart the animation for a second error in a row.
+    void el.offsetWidth;
+    el.classList.add("island-shake");
+    const done = () => el.classList.remove("island-shake");
+    el.addEventListener("animationend", done, { once: true });
+    return () => el.removeEventListener("animationend", done);
+  }, [alert?.id, alert?.tone]);
+
+  // Expand (board): the page dims behind the card and the rest of the nav fades to 40 %.
+  useEffect(() => {
+    if (shape !== "expanded") return;
+    const html = document.documentElement;
+    html.setAttribute("data-island-expanded", "");
+    return () => html.removeAttribute("data-island-expanded");
+  }, [shape]);
 
   // Opened from the keyboard: move focus onto the current link once the links exist.
   useEffect(() => {
@@ -248,6 +333,8 @@ export function Island() {
 
   const onPointerLeave = () => {
     island.holdAlert(false);
+    window.clearTimeout(peekTimer.current);
+    setPeekId(null);
     window.clearTimeout(retract.current);
     window.clearTimeout(stackTimer.current);
     if (stackOpen === "pointer") setStackOpen(false);
@@ -288,6 +375,7 @@ export function Island() {
   /** The pill: open its card, or (no card) make it the visitor's pick. */
   const activate = (a: IslandActivity) => {
     setStackOpen(false);
+    setPeekId(null);
     if (a.view.Expanded) island.expand(a.id);
     else island.pin(a.id);
   };
@@ -446,6 +534,7 @@ export function Island() {
     );
   } else if (shape === "live" && primary) {
     const Compact = primary.view.Compact;
+    const Peek = primary.view.Peek;
     content = (
       <button
         type="button"
@@ -459,6 +548,16 @@ export function Island() {
         aria-expanded={showStack || undefined}
         onClick={() => activate(primary)}
         onKeyDown={onStopKey}
+        onPointerEnter={(e) => {
+          if (e.pointerType !== "mouse") return;
+          const id = primary.id;
+          window.clearTimeout(peekTimer.current);
+          peekTimer.current = window.setTimeout(() => setPeekId(id), PEEK_MS);
+        }}
+        onPointerLeave={() => {
+          window.clearTimeout(peekTimer.current);
+          setPeekId(null);
+        }}
         className={cn(
           "flex h-full max-w-[calc(100vw-180px)] cursor-pointer items-center rounded-chip pr-4 pl-1.5 lg:max-w-90",
           focusRing,
@@ -470,7 +569,7 @@ export function Island() {
          */}
         <AnimatePresence mode="popLayout" initial={false}>
           <m.span
-            key={primary.id}
+            key={`${primary.id}${peeking ? "-peek" : ""}`}
             layout="position"
             className="flex items-center"
             variants={swap}
@@ -479,7 +578,11 @@ export function Island() {
             exit="leave"
             transition={{ layout: shapeTransition }}
           >
-            <Compact data={primary.data} />
+            {peeking && Peek ? (
+              <Peek data={primary.data} />
+            ) : (
+              <Compact data={primary.data} />
+            )}
           </m.span>
         </AnimatePresence>
       </button>
@@ -501,7 +604,9 @@ export function Island() {
         : shape === "expanded"
           ? "w-[calc(100vw-20px)] lg:w-105"
           : shape === "live"
-            ? "h-10.5 lg:h-12"
+            ? peeking
+              ? "h-11.5 lg:h-13"
+              : "h-10.5 lg:h-12"
             : "h-11";
   const radius =
     shape === "expanded"
@@ -509,9 +614,7 @@ export function Island() {
       : shape === "alert"
         ? 30
         : shape === "live"
-          ? wide
-            ? 24
-            : 21
+          ? (wide ? 24 : 21) + (peeking ? 2 : 0)
           : shape === "nav"
             ? 24
             : 22;
@@ -528,87 +631,127 @@ export function Island() {
       onFocus={onFocus}
       onBlur={onBlur}
     >
-      <LayoutGroup>
-        <m.div
-          layout
-          data-island={shape}
-          className={cn(
-            "relative flex items-center overflow-hidden border border-island-border bg-island-bg text-island-text shadow-lift",
-            size,
-          )}
-          style={{ borderRadius: radius }}
-          transition={{ layout: shapeTransition }}
+      <IslandContext />
+      {/* The goo (board): blur the shapes' alpha, then cut it sharp, so near shapes join. */}
+      <svg aria-hidden width="0" height="0" className="absolute">
+        <filter
+          id="island-goo"
+          x="-20%"
+          y="-40%"
+          width="140%"
+          height="180%"
+          colorInterpolationFilters="sRGB"
         >
+          <feGaussianBlur in="SourceGraphic" stdDeviation="5" />
+          <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" />
+        </filter>
+      </svg>
+      <div
+        ref={shapes}
+        data-island-shapes
+        className="relative flex items-center gap-2"
+      >
+        <LayoutGroup>
+          <m.div
+            layout
+            data-island={shape}
+            className={cn(
+              "relative flex items-center overflow-hidden border border-island-border bg-island-bg text-island-text shadow-lift",
+              size,
+            )}
+            style={{ borderRadius: radius }}
+            transition={{ layout: shapeTransition }}
+          >
+            <AnimatePresence mode="popLayout" initial={false}>
+              <m.div
+                key={contentKey}
+                layout="position"
+                className={cn(
+                  "flex h-full items-center",
+                  shape === "expanded" && "w-full",
+                )}
+                variants={swap}
+                initial="enter"
+                animate="shown"
+                exit="leave"
+                transition={{ layout: shapeTransition }}
+              >
+                {content}
+              </m.div>
+            </AnimatePresence>
+          </m.div>
+          {/*
+           * popLayout: a leaving circle steps out of the row at once (it merges back through the
+           * goo where it stood), so the pill or the card centres in one move, not two.
+           */}
           <AnimatePresence mode="popLayout" initial={false}>
-            <m.div
-              key={contentKey}
-              layout="position"
-              className={cn(
-                "flex h-full items-center",
-                shape === "expanded" && "w-full",
-              )}
-              variants={swap}
-              initial="enter"
-              animate="shown"
-              exit="leave"
-              transition={{ layout: shapeTransition }}
-            >
-              {content}
-            </m.div>
+            {secondary && Minimal && shape === "live" ? (
+              <m.button
+                key="island-circle"
+                layout
+                type="button"
+                // One focus stop (board, "Keyboard"): ← → reach the second activity instead.
+                tabIndex={-1}
+                data-cursor="orbit"
+                data-island-circle
+                aria-label={islandCopy.swap(
+                  secondary.view.label(secondary.data),
+                )}
+                onClick={onCircleClick}
+                onPointerEnter={onCircleEnter}
+                onPointerLeave={() => window.clearTimeout(stackTimer.current)}
+                onPointerDown={onCircleDown}
+                onPointerUp={onCircleUp}
+                onPointerCancel={onCircleUp}
+                onContextMenu={(e) => e.preventDefault()}
+                className="relative flex size-10.5 shrink-0 cursor-pointer items-center justify-center rounded-chip border border-island-border bg-island-bg text-island-text shadow-lift select-none lg:size-12"
+                // Split / merge: out of (and back into) the pill's right edge, through the goo.
+                // Reduced motion: it fades in beside the pill (board).
+                initial={
+                  reduced
+                    ? { opacity: 0 }
+                    : { opacity: 1, scale: 0.5, x: TUCK_X }
+                }
+                animate={{ opacity: 1, scale: 1, x: 0 }}
+                exit={
+                  reduced
+                    ? { opacity: 0 }
+                    : { opacity: 0, scale: 0.5, x: TUCK_X }
+                }
+                transition={
+                  reduced
+                    ? { duration: 0.15 }
+                    : {
+                        ...RESIZE,
+                        opacity: { duration: 0.1, delay: 0.24 },
+                      }
+                }
+              >
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <m.span
+                    key={secondary.id}
+                    className="flex items-center justify-center"
+                    variants={swap}
+                    initial="enter"
+                    animate="shown"
+                    exit="leave"
+                  >
+                    <Minimal data={secondary.data} />
+                  </m.span>
+                </AnimatePresence>
+                {overflow.length > 0 ? (
+                  <span
+                    aria-hidden
+                    className="absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-chip bg-island-text px-1 text-caption-2 font-semibold text-island-bg tabular-nums"
+                  >
+                    {islandCopy.more(overflow.length)}
+                  </span>
+                ) : null}
+              </m.button>
+            ) : null}
           </AnimatePresence>
-        </m.div>
-        <AnimatePresence initial={false}>
-          {secondary && Minimal && shape === "live" ? (
-            <m.button
-              key="island-circle"
-              layout
-              type="button"
-              // One focus stop (board, "Keyboard"): ← → reach the second activity instead.
-              tabIndex={-1}
-              data-cursor="orbit"
-              data-island-circle
-              aria-label={islandCopy.swap(secondary.view.label(secondary.data))}
-              onClick={onCircleClick}
-              onPointerEnter={onCircleEnter}
-              onPointerLeave={() => window.clearTimeout(stackTimer.current)}
-              onPointerDown={onCircleDown}
-              onPointerUp={onCircleUp}
-              onPointerCancel={onCircleUp}
-              onContextMenu={(e) => e.preventDefault()}
-              className="relative flex size-10.5 shrink-0 cursor-pointer items-center justify-center rounded-chip border border-island-border bg-island-bg text-island-text shadow-lift select-none lg:size-12"
-              initial={{ opacity: 0, scale: reduced ? 1 : 0.6 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: reduced ? 1 : 0.6 }}
-              transition={
-                reduced
-                  ? { duration: 0.15 }
-                  : { ...RESIZE, opacity: { duration: 0.15 } }
-              }
-            >
-              <AnimatePresence mode="popLayout" initial={false}>
-                <m.span
-                  key={secondary.id}
-                  className="flex items-center justify-center"
-                  variants={swap}
-                  initial="enter"
-                  animate="shown"
-                  exit="leave"
-                >
-                  <Minimal data={secondary.data} />
-                </m.span>
-              </AnimatePresence>
-              {overflow.length > 0 ? (
-                <span
-                  aria-hidden
-                  className="absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-chip bg-island-text px-1 text-caption-2 font-semibold text-island-bg tabular-nums"
-                >
-                  {islandCopy.more(overflow.length)}
-                </span>
-              ) : null}
-            </m.button>
-          ) : null}
-        </AnimatePresence>
-      </LayoutGroup>
+        </LayoutGroup>
+      </div>
       <AnimatePresence>
         {showStack ? (
           <IslandStack

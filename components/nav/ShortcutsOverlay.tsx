@@ -45,7 +45,9 @@ export function ShortcutsOverlay() {
                     key={s.id}
                     className="flex items-center gap-3 border-b border-border-default py-2 text-subhead text-text-primary last:border-b-0"
                   >
-                    <Kbd className="min-w-8 shrink-0 whitespace-nowrap">{s.key}</Kbd>
+                    <Kbd className="min-w-8 shrink-0 whitespace-nowrap">
+                      {s.key}
+                    </Kbd>
                     {s.label}
                   </li>
                 ))}

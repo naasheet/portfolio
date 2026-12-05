@@ -217,7 +217,8 @@
 
   --glass-fill: rgba(255, 255, 255, 0.72);
   --glass-highlight: rgba(255, 255, 255, 0.9);
-  --rest-shadow: 0 1px 2px rgb(17 22 20 / 0.05), 0 6px 20px -8px rgb(17 22 20 / 0.12);
+  --rest-shadow:
+    0 1px 2px rgb(17 22 20 / 0.05), 0 6px 20px -8px rgb(17 22 20 / 0.12);
   --lift-shadow: 0 8px 24px -8px rgb(17 22 20 / 0.18);
   /* Same shape, lighter: 45% black reads too heavy on the pale page. */
   --overlay-shadow: 0 24px 64px rgb(17 22 20 / 0.18);
@@ -1277,6 +1278,106 @@ html[data-gate="done"] .entry-gate {
 @keyframes island-spin {
   to {
     transform: rotate(270deg);
+  }
+}
+
+/* R2.8 part 2 — the island's live data, alerts and the page behind an expanded card. */
+
+/*
+ * Goo (Island.tsx): while the shapes split, merge or swap, their content is hidden (only black
+ * blobs go through the filter), then fades back in, the circle 60 ms after the pill.
+ */
+[data-goo] :is([data-island] > div > *, [data-island-circle] > span > *) {
+  opacity: 0;
+  transition: opacity 80ms var(--ease-out);
+}
+[data-goo-in] :is([data-island] > div > *, [data-island-circle] > span > *) {
+  transition: opacity 140ms var(--ease-out);
+}
+[data-goo-in] [data-island-circle] > span > * {
+  transition-delay: 60ms;
+}
+
+/* RollingNumber: each digit's 0–9 column slides (transform only). */
+.rolling-digit {
+  transition: transform 200ms var(--ease-out);
+}
+
+/*
+ * The alert's progress hairline (board, "Alert in / out"): fills over the alert's time; hovering
+ * the island (or focus on its button) pauses it, as the timer is paused (lib/island.ts).
+ */
+.island-progress {
+  transform-origin: left;
+  animation: island-progress var(--alert-ms, 2500ms) linear both;
+}
+[data-island-root]:is(:hover, [data-hand-hover], :focus-within)
+  .island-progress {
+  animation-play-state: paused;
+}
+@keyframes island-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Error (board, "Error"): a horizontal shake, 3 × 6 px over 300 ms; reduced motion: none. */
+.island-shake {
+  animation: island-shake 300ms var(--ease-out);
+}
+@keyframes island-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  16%,
+  50%,
+  83% {
+    transform: translateX(-6px);
+  }
+  33%,
+  66% {
+    transform: translateX(6px);
+  }
+}
+
+/*
+ * The page dims behind an expanded card, and the rest of the nav fades to 40 % (board,
+ * "Expand"). The dim is the nav's own fixed ::before, so it sits under the island and over the
+ * page without a portal; clicks still go through (the island closes on an outside click).
+ */
+.site-nav::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--color-overlay-scrim);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms var(--ease-out);
+}
+:root[data-island-expanded] .site-nav::before {
+  opacity: 0.55;
+}
+[data-nav-side] {
+  transition: opacity 200ms var(--ease-out);
+}
+:root[data-island-expanded] [data-nav-side] {
+  opacity: 0.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rolling-digit,
+  .island-shake {
+    transition: none;
+    animation: none;
+  }
+  .site-nav::before,
+  [data-nav-side] {
+    transition-duration: 150ms;
   }
 }
 

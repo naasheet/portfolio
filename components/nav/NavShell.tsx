@@ -38,10 +38,7 @@ const labelCss = [
 function ShellLabel({ index }: { index: number }) {
   const current = chapters[index];
   return (
-    <span
-      data-shell-page={current?.id ?? NONE}
-      className="items-center gap-2"
-    >
+    <span data-shell-page={current?.id ?? NONE} className="items-center gap-2">
       {current ? (
         <span className="text-caption-2 font-mono text-island-accent">
           {chapterNumber(index)}

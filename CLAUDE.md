@@ -164,7 +164,7 @@ components/
                         # (Contact.tsx lives in contact/ with ContactSheet, 4.7)
   case-study/           # header, hero, contents, reading progress, prev / next (4.5); mdx/ = the MDX components
   cursor/  nav/  gate/  layer/  contact/
-                        # nav/island/: the island v2's stack and ring (R2.8); each activity's views live
+                        # nav/island/: the island v2's stack, ring, RollingNumber and context producer (R2.8); each activity's views live
                         # with its feature (player/islandMusicView, ar/IslandAR, contact/islandSending,
                         # home/islandNow, games/shared/islandGame)
   player/  chat/  terminal/  ar/  dev/
@@ -661,8 +661,11 @@ model (the store's `island` slice, ranking, 30 s pins, the alert queue with ×2 
 stack / alert / expanded shapes with their springs and content swaps, one focus stop with ← → and the
 stack, and views for music, Hand mode (with a real Pause), a game (`games/shared/islandGame.tsx`, /dev
 only until 9.x), sending (contact sheet, cherryOS, terminal) and the Now card; island words in
-`content/island.ts`. Next: R2.8 part 2 (goo, dimming, peek, hairline, shake, rolling digits, route
-context), then part 3 (inside devices). Then R2.5 (Smokify). Per-chunk notes: `docs/r2-progress.md`. First-load JS on `/`: 216.8 KB after R2.3
+`content/island.ts`. **R2.8 part 2 of 3 is done** (2026-12-05): the goo split / merge / swap (SVG
+filter on the shapes row for 340 ms), the page dimming behind an expanded card
+(`html[data-island-expanded]`), the 300 ms peek (`ActivityView.Peek`), the alert hairline, the error
+shake, `RollingNumber`, the device / route context activity (`IslandContext`). Next: R2.8 part 3
+(inside devices), then R2.5 (Smokify). Per-chunk notes: `docs/r2-progress.md`. First-load JS on `/`: 216.8 KB after R2.3
 part 1 (214.7 after R2.1). **React 19 holds a Suspense reveal ~300 ms:** anything lazy that must start
 with a canvas move is loaded by hand and rendered directly (CameraSlot), not with next/dynamic. **No CSS Modules here:** the Turbopack rule makes every `*.css`
 global; device styles are prefixed global files (`tictacos/tictacos.css`, `cherryos/cherryos.css`).

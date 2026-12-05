@@ -1,6 +1,8 @@
 "use client";
 
+import { copy } from "@/content/copy";
 import { tracks } from "@/content/music";
+import { getMusic } from "@/lib/music";
 import { islandCopy } from "@/content/island";
 import type { ActivityView } from "@/lib/island";
 import { Bars } from "./Bars";
@@ -44,6 +46,28 @@ export const musicView: ActivityView<MusicData> = {
       <Bars className="ml-1 text-island-accent" />
     </span>
   ),
+  // Peek: the same, with where it sits in the visit's queue under the artist.
+  Peek: ({ data }) => {
+    const track = tracks[data.trackIndex];
+    const position = getMusic()?.getQueuePosition();
+    return (
+      <span className="flex items-center gap-2.5">
+        <Cover size={28} />
+        <span className="flex min-w-0 flex-col text-left leading-tight">
+          <span className="max-w-40 truncate text-footnote font-semibold text-island-text">
+            {track?.title}
+          </span>
+          <span className="truncate text-caption-1 text-island-text-secondary">
+            {track?.artist}
+            {position
+              ? ` · ${copy.player.trackOf(position.index, position.total)}`
+              : null}
+          </span>
+        </span>
+        <Bars className="ml-1 text-island-accent" />
+      </span>
+    );
+  },
   Minimal: () => <Cover size={32} />,
   Row: ({ data }) => (
     <span className="flex w-full items-center gap-3">

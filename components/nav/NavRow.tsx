@@ -24,7 +24,10 @@ export function NavRow({
       aria-label={copy.nav.label}
       className="relative flex items-center justify-between gap-2 pt-(--nav-inset-top) pr-(--layer-inset-right) pl-(--layer-inset-left)"
     >
-      <div className="pointer-events-auto flex items-center gap-2">
+      <div
+        data-nav-side
+        className="pointer-events-auto flex items-center gap-2"
+      >
         <span className="lg:hidden">{left}</span>
         <span className="hidden lg:flex lg:items-center lg:gap-2">
           {leftDesktop}
@@ -33,7 +36,10 @@ export function NavRow({
       <div className="pointer-events-auto absolute top-(--nav-inset-top) left-1/2 z-10 flex max-w-[calc(100vw-128px)] -translate-x-1/2 justify-center">
         {centre}
       </div>
-      <div className="pointer-events-auto flex items-center gap-2">
+      <div
+        data-nav-side
+        className="pointer-events-auto flex items-center gap-2"
+      >
         <span className="hidden lg:flex lg:items-center lg:gap-2">
           {rightDesktop}
         </span>

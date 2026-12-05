@@ -15,6 +15,19 @@ export const nowView: ActivityView<null> = {
       {n.title}
     </span>
   ),
+  Peek: () => (
+    <span className="flex items-center gap-2 pl-2.5">
+      <Coffee aria-hidden className="size-4 text-island-amber" />
+      <span className="flex flex-col leading-tight">
+        <span className="text-footnote font-semibold text-island-text">
+          {n.title}
+        </span>
+        <span className="text-caption-1 text-island-text-secondary">
+          {n.label}
+        </span>
+      </span>
+    </span>
+  ),
   Minimal: () => <Coffee aria-hidden className="size-4 text-island-amber" />,
   Expanded: () => <NowCard />,
   label: () => n.label,
