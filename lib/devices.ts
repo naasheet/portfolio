@@ -4,7 +4,7 @@
  * `device.overlay`; every way out (Esc, the shell's close button) goes through closeDevice(). Back is the browser's own. The shell, the canvas and the nav follow
  * the store's `device` (DeviceWatcher), never these calls.
  */
-import { devices, type DeviceId } from "@/content/devices";
+import { devices, type Device, type DeviceId } from "@/content/devices";
 import {
   cameFromHome,
   leaveBack,
@@ -19,14 +19,15 @@ export function openDevice(
   device: DeviceId,
   app?: string,
 ): void {
-  const d = devices[device];
+  const d: Device = devices[device];
+  app ??= d.deskApp;
   // No route (the camera's Tony, part 3): an overlay over the desk.
   if (!d.route) {
     useStore.getState().device.setOverlay(device);
     return;
   }
   const isDefault = !app || d.apps[0]?.id === app;
-  const href = isDefault ? d.route : `${d.route}?app=${encodeURIComponent(app)}`;
+  const href = isDefault || !app ? d.route : `${d.route}?app=${encodeURIComponent(app)}`;
   // At once: the shell's own open (and the canvas dimming the desk) is the transition.
   navigate(router, href, { immediate: true });
 }
@@ -88,4 +89,23 @@ export function closeDevice(router: PushRouter): boolean {
 /** Close an overlay at once, with no move (the route changed under it, Back). */
 export function dropOverlay(): void {
   useStore.getState().device.setOverlay(null);
+}
+
+/**
+ * Put the open device down, then raise the camera (Tony) once the desk is back: the tictacOS
+ * dock's and cherryOS's Tony icons, the lock screen's camera button.
+ */
+export function switchToCamera(router: PushRouter): void {
+  const off = useStore.subscribe(
+    (s) => s.device.id,
+    (id) => {
+      if (id !== null) return;
+      off();
+      window.setTimeout(() => openDevice(router, "camera"), 60);
+    },
+  );
+  if (!closeDevice(router)) {
+    off();
+    openDevice(router, "camera");
+  }
 }

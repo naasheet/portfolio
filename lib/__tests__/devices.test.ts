@@ -35,6 +35,12 @@ describe("deviceAt (R2.2)", () => {
     expect(deviceAt("/about", "?app=photos")?.app).toBe("photos");
   });
 
+  it("cherryOS's Home is /about?app=home, where the desk lands (R2.4)", () => {
+    expect(deviceAt("/about", "?app=home")).toEqual({ device: "phone", app: "home" });
+    expect(devices.phone.deskApp).toBe("home");
+    expect(devices.phone.apps.some((a) => a.id === devices.phone.deskApp)).toBe(true);
+  });
+
   it("every route's default app belongs to its device", () => {
     for (const r of deviceRoutes) {
       const ids = devices[r.device].apps.map((a) => a.id);

@@ -4,9 +4,8 @@
  * links out to the other devices.
  */
 import { projects } from "@/content/projects";
-import { closeDevice, openDevice } from "@/lib/devices";
+import { switchToCamera } from "@/lib/devices";
 import { navigate, type PushRouter } from "@/lib/motion/pageTransition";
-import { useStore } from "@/lib/store";
 import { routeFor } from "./apps";
 import { setGenieTarget } from "./Window";
 import {
@@ -65,18 +64,9 @@ export function openOutside(
     case "joystation":
       navigate(router, "/arcade");
       return;
-    case "tony": {
+    case "tony":
       // Put the laptop down, then raise the camera once the desk is back.
-      const off = useStore.subscribe(
-        (s) => s.device.id,
-        (id) => {
-          if (id !== null) return;
-          off();
-          window.setTimeout(() => openDevice(router, "camera"), 60);
-        },
-      );
-      closeDevice(router);
+      switchToCamera(router);
       return;
-    }
   }
 }

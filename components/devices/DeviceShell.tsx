@@ -50,7 +50,7 @@ import { TonyStage } from "./tony/TonyStage";
  *   view the canvas stops drawing (`ui.canvasCovered`).
  * - **Reduced motion:** no moves; the template's 200 ms fade both ways (the overlay fades itself).
  *
- * Until each interface exists (R2.3–R2.6) the old page renders inside, scrolling the document.
+ * Until each interface exists (R2.5, R2.6) the old page renders inside, scrolling the document.
  */
 export function DeviceShell({
   device,
@@ -165,8 +165,9 @@ export function DeviceShell({
           className={cn(
             "device-bar pointer-events-none fixed inset-x-0 top-0 z-10 flex items-center justify-between gap-4",
             // tictacOS has its own way back: the cherry menu's "Put the laptop down" (Esc) on the
-            // desktop, the cherry in the status row on phones.
-            device === "laptop" && "hidden",
+            // desktop, the cherry in the status row on phones. cherryOS (R2.4): Esc or a click
+            // outside the phone in hand, Home's "Back to the desk" on a real phone.
+            (device === "laptop" || device === "phone") && "hidden",
           )}
         >
           <p className="glass pointer-events-auto flex h-11 min-w-0 items-center gap-2 rounded-chip pr-4 pl-1.5 lg:h-12">

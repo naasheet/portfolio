@@ -58,11 +58,11 @@ export const PHONE = {
   /** 700 ms: the screen wakes. */
   wakeAt: 0.7,
   wake: 0.2,
-  /** For now (until R2.4): the phone grows to full screen and the page fades in. */
-  expandAt: 1.0,
-  expand: 0.35,
-  contentAt: 1.2,
-  content: 0.2,
+  /**
+   * R2.4: at the wake the live cherryOS phone (the shell's content, same place and scale) fades in
+   * over the stage's still copy, and its own blurred backdrop takes over from the stage's scrim.
+   */
+  handOff: 0.2,
   closeFade: 0.15,
   /** On the stand: tipped back and leaning, as on the desk. */
   standTiltX: 24,
@@ -170,19 +170,20 @@ function sizeBezel(bezel: HTMLElement) {
   return cover;
 }
 
-/** The phone's scale in hand (fits 86% of the view) and full-screen (its screen covers it). */
-function phoneScales() {
+/**
+ * The phone's scale in hand: its 426 × 898 frame fits 86% of the view (R2.4: cherryOS's live
+ * phone uses the same number, so the stage's phone hands over in place).
+ */
+export function phoneHandScale(): number {
   const { w: vw, h: vh } = view();
-  const hand = Math.min((0.86 * vh) / 898, (0.86 * vw) / 426);
-  const full = Math.max(vw / 402, vh / 874) * 1.04;
-  return { hand, full };
+  return Math.min((0.86 * vh) / 898, (0.86 * vw) / 426);
 }
 
 /** Where the phone stands on the desk, relative to the view's centre, and its scale there. */
 function phoneOnStand(device: DeviceId) {
   const { w: vw, h: vh } = view();
   const r = objectRect(device);
-  if (!r) return { x: 0, y: vh * 0.6, scale: phoneScales().hand * 0.5 };
+  if (!r) return { x: 0, y: vh * 0.6, scale: phoneHandScale() * 0.5 };
   return {
     x: (r.x0 + r.x1) / 2 - vw / 2,
     y: (r.y0 + r.y1) / 2 - vh / 2,
@@ -269,7 +270,7 @@ export function openMove(kind: MoveKind, ctx: MoveContext): gsap.core.Timeline {
     const scrim = part(stage, "scrim");
     const wake = part(stage, "wake");
     if (!phone || !scrim || !wake) return tl.to(content, { opacity: 1, duration: FADE.open });
-    const { hand, full } = phoneScales();
+    const hand = phoneHandScale();
     const from = phoneOnStand(ctx.device);
     gsap.set(phone, {
       autoAlpha: 1,
@@ -282,6 +283,7 @@ export function openMove(kind: MoveKind, ctx: MoveContext): gsap.core.Timeline {
     });
     gsap.set(wake, { opacity: 0 });
     gsap.set(scrim, { autoAlpha: 0 });
+    const handed = PHONE.wakeAt + PHONE.wake;
     // x and y on different curves: the phone rises off the stand, then swings in (an arc).
     tl.to(phone, { x: 0, duration: PHONE.fly, ease: "power2.inOut" }, 0)
       .to(phone, { y: 0, duration: PHONE.fly, ease: "power3.inOut" }, 0)
@@ -292,10 +294,11 @@ export function openMove(kind: MoveKind, ctx: MoveContext): gsap.core.Timeline {
       )
       .to(scrim, { autoAlpha: 1, duration: PHONE.blur, ease: "power1.out" }, PHONE.blurAt)
       .to(wake, { opacity: 1, duration: PHONE.wake, ease: "power1.out" }, PHONE.wakeAt)
-      .to(phone, { scale: full, duration: PHONE.expand, ease: "power2.inOut" }, PHONE.expandAt)
-      .to(content, { opacity: 1, duration: PHONE.content, ease: "power1.out" }, PHONE.contentAt)
-      .call(ctx.onCovered, [], PHONE.contentAt + PHONE.content)
-      .set([phone, scrim], { autoAlpha: 0 }, PHONE.contentAt + PHONE.content);
+      // The hand-off: the live phone over the still one; the two backdrops cross.
+      .to(content, { opacity: 1, duration: PHONE.handOff, ease: "power1.out" }, handed)
+      .to(scrim, { autoAlpha: 0, duration: PHONE.handOff, ease: "power1.in" }, handed)
+      .call(ctx.onCovered, [], handed + PHONE.handOff)
+      .set(phone, { autoAlpha: 0 }, handed + PHONE.handOff);
     return tl;
   }
 
@@ -399,21 +402,25 @@ export function closeMove(kind: MoveKind, ctx: MoveContext): gsap.core.Timeline 
     const scrim = part(stage, "scrim");
     const wake = part(stage, "wake");
     if (!phone || !scrim || !wake) return tl.to(content, { opacity: 0, duration: FADE.close });
-    const { hand, full } = phoneScales();
+    const hand = phoneHandScale();
     const to = phoneOnStand(ctx.device);
     gsap.set(phone, {
       autoAlpha: 1,
       x: 0,
       y: 0,
-      scale: full,
+      scale: hand,
       rotationX: 0,
       rotation: 0,
       transformPerspective: 1400,
     });
     gsap.set(wake, { opacity: 1 });
-    gsap.set(scrim, { autoAlpha: 1 });
-    tl.to(content, { opacity: 0, duration: PHONE.closeFade, ease: "power1.in" })
-      .to(phone, { scale: hand, duration: PHONE.expand, ease: "power2.inOut" });
+    gsap.set(scrim, { autoAlpha: 0 });
+    // The live phone fades off the still one (locking, as you put it down); the backdrops cross.
+    tl.to(content, { opacity: 0, duration: PHONE.closeFade, ease: "power1.in" }, 0).to(
+      scrim,
+      { autoAlpha: 1, duration: PHONE.closeFade, ease: "power1.out" },
+      0,
+    );
     const fly = tl.duration();
     tl.to(phone, { x: to.x, duration: PHONE.fly, ease: "power2.inOut" }, fly)
       .to(phone, { y: to.y, duration: PHONE.fly, ease: "power3.inOut" }, fly)

@@ -69,7 +69,7 @@ island, overlays) is frosted glass set in SF Pro.
 - Brand rule: copy each brand's layout, type scale, motion and feel. Never use a real logo, icon,
   wordmark, button symbol, sound or wallpaper. Names: tictacOS Rainier, Files, Orchard, About This
   Cherry, cherryOS, cherryMessage, Tony ZV-H1, JoyStation, Smokify. No third-party logos on links.
-- Fonts: SF Pro for site chrome, tictacOS and cherryOS · Barlow + Barlow Condensed for Tony · Inter
+- Fonts: SF Pro for site chrome, tictacOS and cherryOS (+ SF Pro Rounded Bold, cherryOS's lock clock) · Barlow + Barlow Condensed for Tony · Inter
   for JoyStation · Figtree for Smokify (next/font).
 - Theme v2 tokens in globals.css (OLED dark #000 / Daylight #F5F4F0). No colours outside tokens
   except inside device interfaces. The island is always #000.
@@ -626,8 +626,14 @@ TODO for the real time split), Spotlight (Ctrl / ⌘ Space), notifications (Smok
 alerts while the laptop is open), and ` opens the tictacOS Terminal inside the laptop and from the
 desk (the drawer elsewhere). **R2.3 is done** (part 4, 2026-12-05): the phone layout (status
 row, one window, five-app dock, swipe-up window stack), the route page rendered only for the server
-HTML / no-JS (`PageFallback`, dropped after hydration), the light pass and the frame check. Next in
-R2: R2.4 (cherryOS). Per-chunk notes: `docs/r2-progress.md`. First-load JS on `/`: 216.8 KB after R2.3
+HTML / no-JS (`PageFallback`, dropped after hydration), the light pass and the frame check.
+**R2.4 part 1 of 3 is done** (2026-12-05): cherryOS in hand (the stage's still phone hands over at
+the wake to the live one, `components/devices/cherryos/CherryOS.tsx`; no full-screen grow any more)
+and full screen on phones; the lock screen (always from the desk, Nasheet), unlock, Home
+(`/about?app=home`, `devices.phone.deskApp`), apps growing from their icon, the home indicator,
+liquid glass, My Card (/about); Messages is the start screen + the 4.7 form until part 2.
+`PageFallback` lives in `components/devices/`. SF Pro Rounded Bold (`--font-sf-rounded`) is the
+phone's own font. Next: R2.4 part 2 (Messages, Photos, the small apps). Per-chunk notes: `docs/r2-progress.md`. First-load JS on `/`: 216.8 KB after R2.3
 part 1 (214.7 after R2.1). **React 19 holds a Suspense reveal ~300 ms:** anything lazy that must start
 with a canvas move is loaded by hand and rendered directly (CameraSlot), not with next/dynamic. **No CSS Modules here:** the Turbopack rule makes every `*.css`
 global; device styles are prefixed global files (`tictacos/tictacos.css`, `cherryos/cherryos.css`).

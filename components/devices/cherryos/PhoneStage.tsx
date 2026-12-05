@@ -1,54 +1,34 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { profile } from "@/content/profile";
+import { cn } from "@/lib/utils";
+import { sfRounded } from "./fonts";
+import { LockScreen } from "./LockScreen";
+import { StatusBar } from "./StatusBar";
+import { Wallpaper } from "./Wallpaper";
 import "./cherryos.css";
 
 /**
- * The phone's open move, the DOM half (R2.2 part 2, cherryOS board "Picking up the phone"): the
- * blurred desk behind it and the phone itself, a 402 × 874 screen in its frame with the Dynamic
- * Island, waking to a plain lock screen (the time and date where I am). The shell moves it from
- * the stand to the centre and, for now, on to full screen (components/devices/moves.ts); R2.4
- * keeps it in hand with cherryOS inside. Everything starts hidden.
+ * The phone's pick-up move, the DOM half (R2.2 part 2; cherryOS board "Picking up the phone"): the
+ * blurred desk behind it and a still copy of the phone, a 402 × 874 screen in its frame with the
+ * Dynamic Island, waking at 700 ms to the lock screen. The shell flies it from the stand to the
+ * hand (components/devices/moves.ts); at the wake the live cherryOS phone (CherryOS.tsx) fades in
+ * over it in the same place, and on close it fades back off it. Everything starts hidden.
  */
 export function PhoneStage() {
-  const time = useRef<HTMLParagraphElement>(null);
-  const date = useRef<HTMLParagraphElement>(null);
-
-  // Written after mount: a clock read during render breaks the prerender (cacheComponents).
-  useEffect(() => {
-    const now = new Date();
-    const zone = profile.location.timeZone;
-    if (time.current)
-      time.current.textContent = new Intl.DateTimeFormat("en-GB", {
-        timeZone: zone,
-        hour: "2-digit",
-        minute: "2-digit",
-      }).format(now);
-    if (date.current)
-      date.current.textContent = new Intl.DateTimeFormat("en-GB", {
-        timeZone: zone,
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-      })
-        .format(now)
-        .replace(",", "");
-  }, []);
-
   return (
-    <div className="cherry-tokens">
+    <div className={cn("cherry-tokens", sfRounded.variable)}>
       <div
         data-move="scrim"
         className="invisible fixed inset-0 bg-overlay-scrim/55 opacity-0 backdrop-blur-[10px]"
       />
       <div data-move="phone" className="cherry-phone invisible opacity-0">
         <div className="cherry-screen">
-          <div className="cherry-island" />
-          <div data-move="wake" className="cherry-lock opacity-0">
-            <p ref={date} className="cherry-date" />
-            <p ref={time} className="cherry-time" />
+          <div data-move="wake" className="absolute inset-0 opacity-0">
+            <Wallpaper />
+            <LockScreen still />
+            <StatusBar />
           </div>
+          <div className="cherry-island" />
         </div>
       </div>
     </div>

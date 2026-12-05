@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { DeviceShell } from "@/components/devices/DeviceShell";
 import { Desktop } from "@/components/devices/tictacos/Desktop";
-import { PageFallback } from "@/components/devices/tictacos/PageFallback";
+import { PageFallback } from "@/components/devices/PageFallback";
 
 /**
  * Every route of the laptop mounts into its device shell (R2.2) and into tictacOS (R2.3), which

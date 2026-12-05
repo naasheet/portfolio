@@ -1,24 +1,82 @@
 /*
- * cherryOS's own colours and type (R2: device interfaces keep their tokens, defined once in their
- * folder; plain global CSS with a `cherry-` prefix: the Turbopack rule sends every .css through
- * Tailwind as global CSS, so CSS Modules aren't available here). R2.2 uses the phone's hardware
- * (the frame, the Dynamic Island) and a plain lock screen; R2.4 brings the wallpaper, widgets
- * and screens.
+ * cherryOS (R2.4): its own colours, type and layout (R2: device interfaces keep their tokens,
+ * defined once in their folder; plain global CSS with a `cherry-` prefix: the Turbopack rule sends
+ * every .css through Tailwind as global CSS, so CSS Modules aren't available here). Sizes are the
+ * board's, in the 17 Pro's 402 × 874 points (stuff/reference/r2/R2.4_cherryOS_*).
+ *
+ * One tree for both layouts: in hand (768 px and up: the framed phone, scaled by --cherry-hand)
+ * and full screen on a real phone (under 768 px: no frame, status bar, island or home bar).
  */
 .cherry-tokens {
   --cherry-frame: #1d1f20;
   --cherry-frame-rim: #3a3d3f;
   --cherry-island: #000000;
-  --cherry-wall-top: #5c0b1d;
-  --cherry-wall-bottom: #0c0204;
   --cherry-ink: #ffffff;
   --cherry-ink-soft: rgba(255, 255, 255, 0.85);
-  /* The lock screen's type (the 17 Pro's lock clock and date at 402 pt). */
-  --cherry-lock-time: 96px;
+  --cherry-ink-faint: rgba(255, 255, 255, 0.45);
+  /* The wallpaper (original): a deep red glow, two cherries, a stem and a leaf. */
+  --cherry-sky-hi: #b3183c;
+  --cherry-sky-mid: #5e0b1e;
+  --cherry-sky-lo: #14030a;
+  --cherry-fruit-hi: #ff6b7d;
+  --cherry-fruit-mid: #e3163d;
+  --cherry-fruit-lo: #7a0519;
+  --cherry-stem: #4f8a3a;
+  --cherry-leaf: #3f8f3a;
+  /* Liquid glass (board: blur 24, saturate 1.8, a bright top edge and a soft bottom one). */
+  --cherry-glass-fill: rgba(255, 255, 255, 0.14);
+  --cherry-glass-dark: rgba(255, 255, 255, 0.09);
+  --cherry-glass-top: rgba(255, 255, 255, 0.4);
+  --cherry-glass-bottom: rgba(255, 255, 255, 0.1);
+  --cherry-glass-edge: rgba(255, 255, 255, 0.16);
+  /* The apps' dark screens. */
+  --cherry-app-bg: #000000;
+  --cherry-group: #1c1c1e;
+  --cherry-sep: #2c2c2e;
+  --cherry-sep-strong: #3a3a3c;
+  --cherry-label: #98989f;
+  --cherry-bubble: #26252a;
+  --cherry-blue: #0a84ff;
+  --cherry-green: #34c759;
+  --cherry-focus: #ffffff;
+  --cherry-poster-top: #1f6e60;
+  --cherry-poster-mid: #0c2b26;
+  --cherry-name-hi: #74e3c6;
+  --cherry-name-lo: #1d8a75;
+  --cherry-avatar-hi: #3cc5a3;
+  --cherry-avatar-lo: #0e4a3f;
+  /* App tiles (drawn for the site). */
+  --cherry-tile-paper-hi: #f4f4f6;
+  --cherry-tile-paper-lo: #d7d7dc;
+  --cherry-tile-grey-ink: #6e6e76;
+  --cherry-tile-green-hi: #6aea82;
+  --cherry-tile-green-lo: #20c14a;
+  --cherry-tile-cream-hi: #fffdf8;
+  --cherry-tile-cream-lo: #efeae0;
+  --cherry-tile-red: #e5484d;
+  --cherry-tile-blue-hi: #58acff;
+  --cherry-tile-blue-lo: #1a6cf2;
+  --cherry-tile-map: #f4f3ec;
+  --cherry-tile-map-line: rgba(35, 165, 140, 0.16);
+  --cherry-tile-graphite: #1c1c1e;
+  --cherry-tile-steel-hi: #9b9ba2;
+  --cherry-tile-steel-lo: #5c5c63;
+  --cherry-tile-smoke-hi: #43e69c;
+  --cherry-tile-smoke-lo: #1eae6f;
+  --cherry-tile-smoke-ink: #0a2a1c;
+  --cherry-tile-indigo-hi: #5d69ff;
+  --cherry-tile-indigo-lo: #3641d4;
+  --cherry-tile-coral-hi: #ff9b6c;
+  --cherry-tile-coral-lo: #f1522c;
+  --cherry-teal: #23a58c;
+  --cherry-amber: #f2a93b;
+  --cherry-indigo: #4f5bff;
+  /* The lock screen's type (the 17 Pro's lock clock and date). */
+  --cherry-lock-time: 104px;
   --cherry-lock-date: 20px;
 }
 
-/* 402 × 874 screen in a 12 px frame: 426 × 898. The shell scales and moves it. */
+/* 402 × 874 screen in a 12 px frame: 426 × 898. The shell scales and moves the stage's copy. */
 .cherry-phone {
   position: fixed;
   left: 50%;
@@ -42,11 +100,15 @@
   overflow: hidden;
   border-radius: 54px;
   background: #000;
+  color: var(--cherry-ink);
+  font-family: var(--font-sf-text), -apple-system, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
 }
 
 .cherry-island {
   position: absolute;
-  z-index: 1;
+  z-index: 6;
   top: 11px;
   left: 50%;
   width: 126px;
@@ -56,32 +118,761 @@
   background: var(--cherry-island);
 }
 
+/* ---------- The root: the backdrop, the hints, the live phone ---------- */
+
+.cherry-root {
+  --cherry-top: 54px;
+  --cherry-bottom: 0px;
+  position: fixed;
+  inset: 0;
+}
+
+.cherry-backdrop {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--color-overlay-scrim) 55%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.cherry-live {
+  transform: scale(var(--cherry-hand, 0.8));
+}
+
+.cherry-hint {
+  position: absolute;
+  top: 50%;
+  display: none;
+  max-width: 240px;
+  translate: 0 -50%;
+}
+.cherry-hint--left {
+  right: calc(50% + var(--cherry-hand, 0.8) * 213px + 56px);
+}
+.cherry-hint--right {
+  left: calc(50% + var(--cherry-hand, 0.8) * 213px + 56px);
+  flex-direction: column;
+  gap: 10px;
+}
+@media (min-width: 64rem) {
+  .cherry-hint--left {
+    display: block;
+  }
+  .cherry-hint--right {
+    display: flex;
+  }
+}
+
+/* The shell's opaque screen would hide the blurred desk around the phone in hand. */
+@media (min-width: 48rem) {
+  [data-device-shell="phone"] [data-device-screen] {
+    display: none;
+  }
+}
+
+/* Without JavaScript the route's own page shows instead (PageFallback). */
+@media (scripting: none) {
+  .cherry-root {
+    display: none;
+  }
+}
+
+/* ---------- Shared pieces ---------- */
+
+/* Press to 96% with a light highlight (board: liquid glass). Before the positioned pieces, so
+   their own `position` wins. */
+.cherry-press {
+  position: relative;
+  transition: transform 160ms var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+.cherry-press::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms var(--ease-out);
+}
+@media (hover: hover) {
+  .cherry-press:hover::after,
+  .cherry-press[data-hand-hover]::after {
+    opacity: 0.06;
+  }
+}
+.cherry-press:active {
+  transform: scale(0.96);
+}
+.cherry-press:active::after {
+  opacity: 0.14;
+}
+.cherry-root :focus-visible {
+  outline: 2px solid var(--cherry-focus);
+  outline-offset: 2px;
+}
+
+.cherry-glass {
+  background: var(--cherry-glass-fill);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  backdrop-filter: blur(24px) saturate(1.8);
+  box-shadow:
+    inset 0 1px 0 var(--cherry-glass-top),
+    inset 0 -1px 0 var(--cherry-glass-bottom),
+    0 0 0 0.5px var(--cherry-glass-edge);
+}
+.cherry-glass--dark {
+  background: var(--cherry-glass-dark);
+}
+
+.cherry-avatar {
+  display: block;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, var(--cherry-avatar-hi), var(--cherry-avatar-lo));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+}
+
+.cherry-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: var(--cherry-green);
+  box-shadow: 0 0 6px var(--cherry-green);
+}
+
+.cherry-only-full {
+  display: none !important;
+}
+
+/* ---------- Wallpaper ---------- */
+
+.cherry-wall {
+  position: absolute;
+  inset: 0;
+}
+.cherry-stop-sky-hi { stop-color: var(--cherry-sky-hi); }
+.cherry-stop-sky-mid { stop-color: var(--cherry-sky-mid); }
+.cherry-stop-sky-lo { stop-color: var(--cherry-sky-lo); }
+.cherry-stop-fruit-hi { stop-color: var(--cherry-fruit-hi); }
+.cherry-stop-fruit-mid { stop-color: var(--cherry-fruit-mid); }
+.cherry-stop-fruit-lo { stop-color: var(--cherry-fruit-lo); }
+.cherry-stop-shine { stop-color: #fff; stop-opacity: 0.55; }
+.cherry-stop-shine-out { stop-color: #fff; stop-opacity: 0; }
+.cherry-stem {
+  fill: none;
+  stroke: var(--cherry-stem);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.cherry-leaf {
+  fill: var(--cherry-leaf);
+}
+/* Home: the glow without the cherries (board "Home"). */
+.cherry-wall-home {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(
+    120% 70% at 50% 64%,
+    var(--cherry-sky-hi) 0%,
+    var(--cherry-sky-mid) 48%,
+    var(--cherry-sky-lo) 100%
+  );
+  transition: opacity 300ms var(--ease-out);
+}
+.cherry-wall-home--on {
+  opacity: 1;
+}
+
+/* ---------- Status bar ---------- */
+
+.cherry-status {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 28px 0;
+  pointer-events: none;
+}
+.cherry-status-time {
+  width: 84px;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.cherry-status-icons {
+  display: flex;
+  width: 84px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+/* ---------- Lock screen ---------- */
+
 .cherry-lock {
   position: absolute;
+  z-index: 3;
   inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding-top: 72px;
-  background: linear-gradient(
-    180deg,
-    var(--cherry-wall-top) 0%,
-    var(--cherry-wall-bottom) 75%
-  );
-  color: var(--cherry-ink);
-  font-family: var(--font-sf-display), -apple-system, system-ui, sans-serif;
+  padding-top: calc(var(--cherry-top) + 18px);
+  cursor: grab;
 }
-
-.cherry-date {
+.cherry-lock:active {
+  cursor: grabbing;
+}
+.cherry-lock-date {
+  font-family: var(--font-sf-display), -apple-system, system-ui, sans-serif;
   font-size: var(--cherry-lock-date);
   font-weight: 600;
   color: var(--cherry-ink-soft);
 }
-
-.cherry-time {
+.cherry-lock-time {
+  font-family: var(--font-sf-rounded), var(--font-sf-display), -apple-system, system-ui, sans-serif;
   font-size: var(--cherry-lock-time);
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.18);
+}
+.cherry-widgets {
+  margin-top: 26px;
+  display: flex;
+  gap: 10px;
+}
+.cherry-widget {
+  height: 64px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  color: var(--cherry-ink);
+}
+.cherry-widget--square {
+  width: 64px;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1.15;
+}
+.cherry-widget--wide {
+  width: 152px;
+  gap: 8px;
+  padding: 0 12px 0 10px;
+}
+.cherry-note {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: calc(var(--cherry-bottom) + 116px);
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 24px;
+  color: var(--cherry-ink);
+}
+.cherry-round {
+  position: absolute;
+  bottom: calc(var(--cherry-bottom) + 46px);
+  width: 50px;
+  height: 50px;
+  display: grid;
+  place-items: center;
+  border-radius: 9999px;
+  color: var(--cherry-ink);
+}
+.cherry-round--left {
+  left: 46px;
+}
+.cherry-round--right {
+  right: 46px;
+}
+.cherry-round[aria-pressed="true"] {
+  background: #fff;
+  color: #000;
+}
+
+/* ---------- Home ---------- */
+
+.cherry-home {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+}
+.cherry-me {
+  position: absolute;
+  top: calc(var(--cherry-top) + 6px);
+  left: 20px;
+  right: 20px;
+  height: 160px;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 18px 16px 16px;
+  border-radius: 28px;
+  color: var(--cherry-ink);
+}
+.cherry-grid {
+  position: absolute;
+  top: calc(var(--cherry-top) + 188px);
+  left: 14px;
+  right: 14px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  row-gap: 18px;
+}
+.cherry-app {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  border-radius: 14px;
+  color: var(--cherry-ink);
+}
+.cherry-app::after {
+  inset: 0 auto auto 50%;
+  width: 60px;
+  height: 60px;
+  margin-left: -30px;
+}
+.cherry-app-label {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+.cherry-pill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--cherry-bottom) + 134px);
+  width: fit-content;
+  height: 30px;
+  margin-inline: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 12px;
+  border-radius: 9999px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--cherry-ink);
+}
+.cherry-dock {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: calc(var(--cherry-bottom) + 22px);
+  height: 94px;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 0 10px;
+  border-radius: 38px;
+}
+.cherry-dock button {
+  border-radius: 15px;
+}
+
+/* ---------- App tiles ---------- */
+
+.cherry-tile {
+  display: inline-flex;
+  width: 60px;
+  height: 60px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.25),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.18);
+}
+.cherry-tile--dock {
+  width: 62px;
+  height: 62px;
+  border-radius: 15px;
+}
+.cherry-tile--sm {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+}
+.cherry-tile--note {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+}
+.cherry-tile--contacts {
+  background: linear-gradient(var(--cherry-tile-paper-hi), var(--cherry-tile-paper-lo));
+  color: var(--cherry-tile-grey-ink);
+}
+.cherry-tile--messages {
+  background: linear-gradient(var(--cherry-tile-green-hi), var(--cherry-tile-green-lo));
+  color: #fff;
+}
+.cherry-tile--photos {
+  background: #fff;
+}
+.cherry-tile--resume {
+  background: linear-gradient(var(--cherry-tile-cream-hi), var(--cherry-tile-cream-lo));
+  color: var(--cherry-tile-red);
+}
+.cherry-tile--mail {
+  background: linear-gradient(var(--cherry-tile-blue-hi), var(--cherry-tile-blue-lo));
+  color: #fff;
+}
+.cherry-tile--indore {
+  background:
+    linear-gradient(var(--cherry-tile-map-line) 1px, transparent 1px) 0 0 / 12px 12px,
+    linear-gradient(90deg, var(--cherry-tile-map-line) 1px, transparent 1px) 0 0 / 12px 12px,
+    var(--cherry-tile-map);
+}
+.cherry-pin {
+  color: var(--cherry-tile-red);
+}
+.cherry-tile--calendar {
+  background: var(--cherry-tile-graphite);
+  color: #fff;
+}
+.cherry-cal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+.cherry-cal-day {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--cherry-teal);
+}
+.cherry-cal-date {
+  margin-top: 2px;
+  font-family: var(--font-sf-display), -apple-system, system-ui, sans-serif;
+  font-size: 28px;
+  font-weight: 400;
+}
+.cherry-tile--settings {
+  background: linear-gradient(var(--cherry-tile-steel-hi), var(--cherry-tile-steel-lo));
+  color: #fff;
+}
+.cherry-tile--smokify {
+  background: linear-gradient(var(--cherry-tile-smoke-hi), var(--cherry-tile-smoke-lo));
+  color: var(--cherry-tile-smoke-ink);
+}
+.cherry-tile--tony {
+  background: var(--cherry-tile-graphite);
+  color: var(--cherry-amber);
+}
+.cherry-tile--joystation {
+  background: linear-gradient(var(--cherry-tile-indigo-hi), var(--cherry-tile-indigo-lo));
+  color: #fff;
+}
+.cherry-tile--links {
+  background: linear-gradient(var(--cherry-tile-coral-hi), var(--cherry-tile-coral-lo));
+  color: #fff;
+}
+.cherry-fill-teal { fill: var(--cherry-teal); }
+.cherry-fill-amber { fill: var(--cherry-amber); }
+.cherry-fill-indigo { fill: var(--cherry-indigo); }
+.cherry-fill-red { fill: var(--cherry-tile-red); }
+
+/* ---------- Home indicator ---------- */
+
+.cherry-indicator {
+  position: absolute;
+  z-index: 7;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 22px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 8px;
+  touch-action: none;
+}
+.cherry-indicator-bar {
+  width: 140px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--cherry-ink);
+}
+
+/* ---------- Apps ---------- */
+
+.cherry-app-layer {
+  position: absolute;
+  z-index: 2;
+  /* A pixel past the screen: the wallpaper mustn't antialias through the scaled edge. */
+  inset: -1px;
+  overflow: hidden;
+  border-radius: 54px;
+  background: var(--cherry-app-bg);
+  outline: none;
+  will-change: transform, opacity;
+}
+.cherry-app-dark {
+  height: 100%;
+  background: var(--cherry-app-bg);
+  color: var(--cherry-ink);
+  user-select: text;
+}
+.cherry-scroll {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  outline: none;
+}
+.cherry-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* Contacts → My Card. */
+.cherry-poster {
+  position: relative;
+  height: 430px;
+  overflow: hidden;
+  background: linear-gradient(
+    180deg,
+    var(--cherry-poster-top) 0%,
+    var(--cherry-poster-mid) 58%,
+    var(--cherry-app-bg) 100%
+  );
+}
+.cherry-poster-bar {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--cherry-top) + 4px);
+  left: 14px;
+  right: 14px;
+  display: flex;
+  justify-content: space-between;
+}
+.cherry-pill-btn {
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 18px;
+  border-radius: 22px;
+  font-size: 17px;
+  color: var(--cherry-ink);
+}
+.cherry-poster-photo {
+  position: absolute;
+  top: calc(var(--cherry-top) + 56px);
+  bottom: 0;
+  left: 50%;
+  width: 236px;
+  margin-left: -118px;
+  display: flex;
+  justify-content: center;
+  border-radius: 118px 118px 0 0;
+  background: linear-gradient(180deg, rgba(116, 227, 198, 0.28), rgba(116, 227, 198, 0) 85%);
+}
+.cherry-poster-label {
+  margin-top: 132px;
+  font-family: var(--font-sf-mono), ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--cherry-ink-soft);
+}
+.cherry-poster-name {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--cherry-top) + 44px);
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: var(--font-sf-display), -apple-system, system-ui, sans-serif;
+  font-size: 64px;
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  background: linear-gradient(180deg, var(--cherry-name-hi), var(--cherry-name-lo));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.cherry-actions {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: -78px;
+  padding: 0 12px;
+}
+.cherry-action {
+  height: 62px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 16px;
+  font-size: 12px;
+  color: var(--cherry-ink);
+}
+.cherry-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 12px calc(var(--cherry-bottom) + 40px);
+}
+.cherry-group {
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--cherry-group);
+  scroll-margin-top: calc(var(--cherry-top) + 8px);
+}
+.cherry-field {
+  padding: 10px 16px 12px;
+}
+.cherry-field + .cherry-field {
+  border-top: 0.5px solid var(--cherry-sep);
+}
+.cherry-field-label {
+  margin-bottom: 2px;
+  font-size: 13px;
+  color: var(--cherry-label);
+}
+.cherry-field-value {
+  font-size: 17px;
+  line-height: 1.35;
+}
+.cherry-link {
+  color: var(--cherry-blue);
+}
+@media (hover: hover) {
+  .cherry-link:hover {
+    text-decoration: underline;
+  }
+}
+
+/* Messages (part 1: the opening). */
+.cherry-msg-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: calc(var(--cherry-top) + 4px) 14px 0;
+}
+.cherry-round-sm {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 9999px;
+  color: var(--cherry-ink);
+}
+.cherry-name-pill {
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 0 8px 0 10px;
+  border-radius: 9999px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.cherry-bubble {
+  align-self: flex-start;
+  max-width: 80%;
+  padding: 8px 12px;
+  border-radius: 18px;
+  background: var(--cherry-bubble);
+  font-size: 17px;
+  line-height: 1.3;
+}
+.cherry-reply {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--cherry-sep-strong);
+  border-radius: 16px;
+  font-size: 15px;
+  color: var(--cherry-ink);
+}
+.cherry-compose {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px calc(var(--cherry-bottom) + 34px);
+}
+.cherry-compose-field {
+  height: 36px;
+  flex: 1;
+  padding: 0 14px;
+  border: 1px solid var(--cherry-sep-strong);
+  border-radius: 18px;
+  text-align: left;
+  font-size: 17px;
+  color: var(--cherry-ink-faint);
+}
+
+/* ---------- On a real phone: full screen, the phone's own status bar and home bar ---------- */
+
+@media (max-width: 47.99rem) {
+  .cherry-root {
+    --cherry-top: max(12px, env(safe-area-inset-top));
+    --cherry-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .cherry-backdrop,
+  .cherry-hint,
+  .cherry-live .cherry-status,
+  .cherry-live .cherry-island,
+  .cherry-indicator-bar {
+    display: none;
+  }
+  .cherry-live {
+    inset: 0;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+    background: #000;
+    box-shadow: none;
+    transform: none;
+  }
+  .cherry-live .cherry-screen,
+  .cherry-live .cherry-app-layer {
+    border-radius: 0;
+  }
+  .cherry-indicator {
+    height: calc(var(--cherry-bottom) + 20px);
+  }
+  .cherry-only-hand {
+    display: none !important;
+  }
+  .cherry-only-full {
+    display: inline-flex !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cherry-press,
+  .cherry-press::after,
+  .cherry-wall-home {
+    transition: none;
+  }
+  .cherry-press:active {
+    transform: none;
+  }
 }

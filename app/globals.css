@@ -1462,3 +1462,16 @@ html[data-device] [data-room-overlay] {
     background: var(--color-text-primary);
   }
 }
+
+/*
+ * A device route's own page (components/devices/PageFallback.tsx, R2.3 / R2.4): in the server HTML
+ * for search engines, shown only without JavaScript, where the device interface can't run.
+ */
+[data-page-fallback] {
+  display: none;
+}
+@media (scripting: none) {
+  [data-page-fallback] {
+    display: block;
+  }
+}

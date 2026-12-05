@@ -28,6 +28,8 @@ export type Profile = {
   tagline: string;
   /** The About page's paragraphs. */
   bio: readonly string[];
+  /** What you're open to (cherryOS's My Card, R2.4). */
+  openTo: string;
   /** What you do away from the screen. */
   offScreen: string;
   /** Things you're into (About's interests row). */
@@ -55,6 +57,8 @@ export const profile: Profile = {
     "I'm a computer engineering student at NMIMS's School of Technology, Management and Engineering in Indore, graduating in 2027. I like building whole products: the API, the database, the interface, and more and more often the model in the middle.",
     "Lately that's been Filmly, a social platform for film reviews and watchlists; Bunk Alert and a hostel app for NMIMS, both in Flutter; and Eco Waste Analyzer, which sorts waste from a photo with a MobileNetV2 model at about 91% accuracy. I've also worked as a freelance AI trainer with Outlier AI, grading how language models reason through maths and conversation.",
   ],
+  // TODO(content): what you're open to (the board's example: internships, freelance, full-time from 2027).
+  openTo: "[Internships · freelance · full-time from 2027]",
   offScreen:
     "Off the screen I swim, play badminton and watch movies. The rest of the time goes into music: production and sound design are my other rabbit hole.",
   interests: [

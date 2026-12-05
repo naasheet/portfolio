@@ -479,14 +479,8 @@
   }
 }
 
-/* The route's own page (PageFallback): only without JavaScript, where the desktop can't run. */
-[data-page-fallback] {
-  display: none;
-}
+/* Without JavaScript the route's own page shows instead (PageFallback; globals.css). */
 @media (scripting: none) {
-  [data-page-fallback] {
-    display: block;
-  }
   .tictac-desktop {
     display: none;
   }

@@ -20,6 +20,8 @@ export type Device = {
   route: string | null;
   /** The apps inside; the first is the default. */
   apps: readonly DeviceApp[];
+  /** The app the desk opens, when it isn't the route's own (the phone: Home, behind the lock). */
+  deskApp?: string;
 };
 
 export const devices = {
@@ -42,7 +44,10 @@ export const devices = {
       { id: "contacts", name: "Contacts" },
       { id: "messages", name: "Messages" },
       { id: "photos", name: "Photos" },
+      // R2.4: the home screen, where the desk lands after the lock screen (`/about?app=home`).
+      { id: "home", name: "Home" },
     ],
+    deskApp: "home",
   },
   camera: {
     name: "Tony",

@@ -18,7 +18,7 @@ import type { AppIconId } from "@/content/room";
 import { cn } from "@/lib/utils";
 
 /** Smokify's mark (R2.1): three curls of smoke rising. Drawn for the site, nobody's logo. */
-function SmokeMark({ className }: { className?: string }) {
+export function SmokeMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" className={className}>
       <path d="M6.5 21c-3.5-3 3.5-5 0-8.5s3-5 0-8.5" />

@@ -754,3 +754,114 @@ Frames: `R2.3_tictacOS_05` (Phone 390, Motion and feel) and the whole board for 
 - The phone layout on a real phone: the swipe up from the dock (iOS Safari's own bottom gesture
   sits right there: the grabber button is the reliable way), the safe areas, the window spring.
 - The whole of tictacOS by hand on your laptop (it's built to feel like macOS: tell me what feels off).
+
+---
+
+## R2.4 cherryOS (phone) — part 1 of 3: the phone, lock screen, Home, My Card (2026-12-05)
+
+Frames: `R2.4_cherryOS_01`–`04` (the prompt's `docs/frames/r2/` doesn't exist; they're in
+`stuff/reference/r2/`).
+
+### Decisions (Nasheet)
+- **The lock screen always shows when the phone is picked up from the desk**, on a laptop and on a
+  real phone. A direct load (a link, a reload, Back / Forward into the phone) opens straight on the
+  route's app, as tictacOS skips its login there.
+- **SF Pro Rounded** for the lock clock: Nasheet supplied the OTFs. Bold only, subset to Latin as
+  WOFF2 (`public/fonts/sf-pro-rounded-700.woff2`, 21 KB, `--font-sf-rounded`, declared in
+  `cherryos/fonts.ts` so it loads only with the phone). The 2.3 MB OTFs moved out of `public/` to
+  `stuff/fonts-src/` (gitignored).
+- Taken as recommended: **Home is `/about?app=home`** (a new `home` app; `devices.phone.deskApp`,
+  so the desk opens there); screens with a page push their route quietly (My Card `/about`,
+  Messages `/contact`, Photos `/about?app=photos`). The board's **18° weather widget** is the time
+  zone ("IST · Indore": no made-up weather). The **now-playing widget** shows the island's track
+  (or the first) and plays / pauses it. The board's placeholder copy loses to `content/` (the
+  title is `profile.title`).
+
+### Done
+- **In hand (768 px and up):** the pick-up flies the stage's still phone in (R2.2), and at the
+  wake (700–900 ms) the live phone (`CherryOS.tsx`, same place and scale: `phoneHandScale()` is
+  shared with `moves.ts`) fades in over it while its own blurred backdrop takes over from the
+  stage's scrim. No more growing to full screen. The hints either side from 1024 px (the board's
+  "My phone. Have a look around." and the Esc / 2 / 6 / ↑ list, island tokens). Esc or a click
+  outside puts it down: the live phone fades off the still one (it locks as you set it down), then
+  the R2.2 flight back. The shell's bar is hidden on the phone (as on the laptop) and so is its
+  opaque screen from 768 px (the desk shows blurred around the phone).
+- **Lock screen** (`LockScreen.tsx`): an original wallpaper (two glossy cherries, stem, leaf, red
+  glow; `Wallpaper.tsx`), the date and the Rounded clock where I am (`ClockText`, written each
+  minute, no state), three liquid-glass widgets, my message (slides in at 900 ms; tap → unlock +
+  Messages), the torch (a toggle that lights its button) and the camera (→ Tony: put the phone
+  down, raise the camera; `switchToCamera()` in `lib/devices.ts`, now shared with tictacOS's dock).
+  Unlock: the lock follows the finger up, rubber-banding past 40%; released past 18% or flicked it
+  slides away (380 ms), else springs back; a click, ↑, the home indicator or the hidden "Unlock"
+  button for keyboards also unlock.
+- **Home** (`HomeScreen.tsx`): the Me widget (avatar, name, title, "Open to work · Indore",
+  Contacts), the 12 apps in the board's order, Search, the glass dock (About me, Messages, Photos,
+  Smokify). Icons fly in from the edges on unlock (380 ms, `back.out`). Icons are drawn for the
+  site (`CherryIcon.tsx`: lucide shapes, Smokify's curls, a four-tile photo mosaic instead of a
+  petal flower, a dark calendar with the live date). Liquid glass: blur 24 + saturate 1.8, bright
+  top edge, soft bottom; buttons press to 96% with a light highlight.
+- **Apps open from their icon** (`AppLayer.tsx`): uniform scale from the icon's frame, 420 ms
+  `expo.out`, fading in over the first 140 ms; Home shrinks it back into the icon. Without an icon
+  (a route, a key, the message) a short rise and fade. Transforms and opacity only.
+- **Home indicator:** swipe up (36 px) or click: up one level (unlock, or close the app). On a real
+  phone the bar hides but the bottom edge still takes the swipe.
+- **My Card** (`apps/ContactsApp.tsx`, /about): the poster (teal gradient, the arch for the photo
+  with "[Your photo]" until `profile.photos`, the name in large gradient type), ‹ Contacts (Home)
+  and Share (the share sheet, else copy the link: "Copied"), the four actions (message → Messages,
+  mail, résumé, links → scrolls to the links group), then the fields: bio (`tagline`), based in
+  (live time), studying (`degree`), open to (new `profile.openTo`, TODO(content)), notes (`bio`),
+  off the screen, into (`interests`), email and socials.
+- **Messages, for now** (`apps/MessagesApp.tsx`, /contact): the board's start screen (my two
+  bubbles, the three replies, the cherryMessage field); a reply or the field opens the 4.7 message
+  form (same Supabase row and email) until part 2's conversation.
+- **Photos, Indore, Calendar, Settings, Links:** a placeholder screen ("On its way.") until part 2.
+  Résumé opens the PDF in a new tab, Mail is `mailto:`, Smokify / JoyStation go to their devices.
+- **Real phones (under 768 px):** full screen, no frame, status bar, island or home bar; the
+  safe areas set the top and bottom; Search becomes "Back to the desk". The R2.2 grow still opens it.
+- **Keys:** 2 My Card, 6 Messages (both unlock first), ↑ unlock / home (not inside a scroller).
+- **PageFallback** moved to `components/devices/` (shared by both devices); its CSS rule to
+  `globals.css`. The phone's routes render the old About / Contact pages only for no-JS and search
+  engines.
+
+### Checked (production build, headless Chromium)
+- `typecheck`, `lint`, `test` (**182**, +1: `/about?app=home`), `build`; no console errors or failed
+  requests in any run.
+- **1440, dark, from the desk** (the hidden cherryOS link): lift, in hand with the message and the
+  hints (screenshot ≈ the board's frame 2), click → Home (URL `/about?app=home`), Me widget → My Card
+  (`/about`), the indicator → Home, 6 → Messages (`/contact`), Esc → `/`, nav back.
+- **390, touch-size, from the desk:** the lock screen full screen (no status bar or home bar), a tap
+  → Home with "Back to the desk", which goes to `/`; no sideways scroll.
+- **Direct load of /contact, light, reduced motion:** Messages at once (no lock), ↑ → Home, 2 → My
+  Card; no fallback page left in the DOM after hydration.
+- **First-load JS on `/`:** no cherryOS code in any of `/`'s chunks. My measuring script (default gzip
+  of every module `<script src>` in `/`'s HTML) gives **255.6 KB**, which doesn't match the 216.8 KB
+  recorded after R2.3: either the old method differs or something grew earlier. The baseline build
+  of the previous commit to settle it didn't happen (see Known). **Recheck in part 2.**
+
+### Known
+- **The light theme** isn't cherryOS's yet: the phone is the board's dark in both themes, and the
+  in-hand hints sit on a grey scrim in light (low contrast). Part 3.
+- **The app layer's corners** stay at the screen's 54 px while it scales (they read about 8 px at
+  the icon), instead of the board's 14 → 56 px morph: animating `border-radius` would break the
+  transform-and-opacity rule.
+- Search on Home is decorative until part 2.
+- A direct load covers the canvas at once, so the desk behind the phone in hand is whatever the
+  canvas drew first (often nothing yet): a plain dark backdrop there.
+
+### Left
+- **Part 2:** Messages as the conversation (one question at a time, the three quick replies, the
+  drawn keyboard in hand and the real one on phones, typing dots 1.2 s, bubbles rising on a 260 ms
+  spring, Delivered and the auto-reply; the same Supabase row and email; "Hiring" needs a topic:
+  the recommended `004_contact_hiring.sql` is a [manual] migration), Photos (the library grid with
+  Years / Months / Days / All and the glass tab bar; photos are TODO(content)), Indore, Calendar,
+  Settings, Links, the résumé inside the phone, Search.
+- **Part 3:** the light theme, reduced-motion pass, the frame check against every board screen,
+  and CLAUDE.md's R2.4 notes.
+
+### [manual] for Nasheet
+- The phone by hand: the unlock drag's feel (`BAND`, `UNLOCK_AT`, `FLICK` in `LockScreen.tsx`), the
+  icon grow (`OPEN` / `CLOSE` in `AppLayer.tsx`), the fly-in, on your trackpad and on a real phone
+  (the bottom-edge swipe competes with iOS's own home gesture: the indicator click and Back to the
+  desk always work).
+- The wallpaper and the drawn icons by eye (originals; nothing copies a real phone's icons).
+- The copy in `content/cherryos.ts`, and `profile.openTo`.
