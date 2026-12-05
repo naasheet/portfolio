@@ -1032,3 +1032,51 @@ Screenshots at 1440 (in hand) and 390 (full screen), dark and light, production 
 - Reduced motion on your machine (Windows: Settings › Accessibility › Visual effects › Animation
   effects off): pick up the phone, unlock, open apps.
 - Run 004 and send one Hiring message.
+
+---
+
+## R2.9 Theme v2: OLED dark and Daylight — part 1 of 2: tokens (2026-12-05)
+
+Taken ahead of R2.5 (Nasheet: "do r2.9 for now"). Frames: `R2.9_theme_01`–`06`.
+
+### Decisions (Nasheet: "go" on the plan)
+- **Names stay**, values change (the chunk's `--bg`, `--t1` … are the existing `--color-*` tokens; §8
+  has the mapping). New: `surface-raised` (--raised), `border-strong` (--bd-s); `--island` is the
+  existing `island-bg` (#000 in both).
+- **Always dark:** Tony, JoyStation and Smokify sit inside `data-theme-scope="dark"` (DeviceShell),
+  which re-declares the OLED values. Approved (CLAUDE.md said to ask before a scoped theme).
+- **Dust at 60%** (part 2): the ambient desk dust at 60% of today's strength on OLED.
+- **Contact shadows** (part 2): in Daylight the reflection pass becomes the shadow pass (no new draw call).
+
+### Done
+- **globals.css:** the board's values in both themes; borders are translucent (white 9% / ink 10%),
+  hover edges use `border-strong`; the glass highlight is 7%; Daylight cards rest on a soft two-layer
+  shadow (`--rest-shadow`, part of the `glass` utility; none on OLED).
+- **`island-amber`** (new, #FFC56B in both): the island's amber alert, the AR island's hold ring and
+  rate, and the terminal's grep marks used `accent-secondary`, which in Daylight is #B8650F (too dark
+  on the always-black island).
+- **Contrast test** (`lib/__tests__/contrast.test.ts`, values parsed from globals.css): every text
+  token (t1–t3, accent, danger) ≥ 4.5:1 on bg, raised and solid in both themes; text on the accent at
+  rest and hover; the island identical in both themes and readable; the dark scope equal to the
+  OLED set. Daylight amber is 3.9:1 (the board's value): kept as a fill only, and the test says so.
+- **Colour audit:** no component uses a colour outside the tokens. The only raw colours outside
+  globals.css's token blocks are the device interfaces' own tokens (allowed), /dev's AR specimen
+  (exempt), the OG image (documented), and the canvas's channel masks (never shown).
+- CLAUDE.md §8's palette table is the v2 table.
+
+### Checked (separate worktree, own `npm ci`; the project's node_modules is still broken)
+- `typecheck`, `lint`, `test` (**200**, +11), `build`; no console errors.
+- Screenshots, OLED and Daylight: Home (paper page, white glass chrome, the island black), /dev's
+  card section (hairline cards on black; white cards with the soft shadow on paper), /arcade (dark in
+  both). `--color-bg-base` reads #000 / #f5f4f0; inside JoyStation's shell #000 in Daylight.
+
+### Left (part 2)
+- The Daylight canvas: graphite ink (#161B1A) at ~60% with a 10% accent sprinkle, posters in
+  accent / amber, the camera red, the ivy green, no lamp pool or glow, contact shadows thrown right and
+  back (the reflection pass), the `.daylight` window light (a warm radial from the top left, a token);
+  hover darker and sharper instead of brighter. OLED: dust at 60%. The frame check against the
+  board's Daylight, OLED, hover and surfaces frames.
+
+### [manual] for Nasheet
+- Both themes by eye across the site; the Daylight cards' resting shadow; whether the 9% hairlines
+  are enough on your OLED screen.

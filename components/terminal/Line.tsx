@@ -22,7 +22,7 @@ function Marked({ text, marks }: { text: string; marks: [number, number][] }) {
     parts.push(
       <mark
         key={start}
-        className="rounded-[2px] bg-accent-secondary/25 text-accent-secondary"
+        className="rounded-[2px] bg-island-amber/25 text-island-amber"
       >
         {text.slice(start, end)}
       </mark>,

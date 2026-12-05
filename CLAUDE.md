@@ -72,7 +72,7 @@ island, overlays) is frosted glass set in SF Pro.
   Cherry, cherryOS, cherryMessage, Tony ZV-H1, JoyStation, Smokify. No third-party logos on links.
 - Fonts: SF Pro for site chrome, tictacOS and cherryOS (+ SF Pro Rounded Bold, cherryOS's lock clock) · Barlow + Barlow Condensed for Tony · Inter
   for JoyStation · Figtree for Smokify (next/font).
-- Theme v2 tokens in globals.css (OLED dark #000 / Daylight #F5F4F0). No colours outside tokens
+- Theme v2 tokens in globals.css (R2.9 part 1, built; §8). No colours outside tokens
   except inside device interfaces. The island is always #000.
 - tictacOS and cherryOS follow the theme; Tony, JoyStation and Smokify are always dark.
 - Visitor photos stay in IndexedDB on their device. Never upload them.
@@ -310,44 +310,43 @@ Put new code in the folder that owns it. Don't create new top-level folders with
 - **UI chunks:** match the attached design PNG (exported from the Key Frames canvas or Figma). If none is attached, ask for it before building.
   R2 frames live in `stuff/reference/r2/`, named by chunk.
 
-### Palette (B — Signal Teal)
+### Palette: Theme v2 (R2.9), OLED dark and Daylight
 
-Near-black neutral, teal accent, amber for highlights. CSS variables use these names
-(`--color-bg-base` …). Every text pair below passes WCAG AA.
+One set of token names, two values each (`app/globals.css`; dark in `@theme static`, Daylight in
+`:root[data-theme="light"]`). Ratios are against `bg/base`; `lib/__tests__/contrast.test.ts` checks
+every text token at 4.5:1 on `bg/base`, `surface/raised` and `surface/solid` in both themes.
 
-| Token | Dark | Light |
-| --- | --- | --- |
-| `bg/base` | `#000000` (OLED black) | `#F4F7F6` |
-| `surface/glass` (base fill; blur and opacity set at the layer) | `#121716` | `#E4EBE9` |
-| `surface/solid` | `#0A0D0C` | `#FFFFFF` |
-| `text/primary` | `#F4F7F6` | `#121716` |
-| `text/secondary` | `#A3B2AF` | `#43514F` |
-| `text/tertiary` | `#7A8B88` | `#5B6B68` |
-| `border/default` | `#2F3A38` | `#C9D4D2` |
-| `border/focus` | `#2EC0A0` | `#22997F` |
-| `accent/primary` | `#2EC0A0` (dark text on it) | `#187263` (white text on it) |
-| `accent/primary-hover` | `#4FD9B8` | `#11564A` |
-| `accent/contrast` (text and icons on `accent/primary`) | `#000000` | `#FFFFFF` |
-| `accent/secondary` (amber) | `#FFC56B` | `#E68D1E` |
-| `canvas/particle-a` (`uColorA`) | `#2EC0A0` | `#22997F` |
-| `canvas/particle-b` (`uColorB`) | `#FFC56B` | `#FFAD3D` |
-| `status/success` | `#2EC0A0` | `#187263` |
-| `status/danger` | `#FF7A6B` | `#B42318` |
-| `overlay/scrim` | `#000000` | `#000000` |
-| `island/bg` · `island/border` | `#000000` · `#2F3A38` | same (the island is black in both themes) |
-| `island/text` · `island/text-secondary` | `#F4F7F6` · `#A3B2AF` | same |
-| `island/accent` | `#2EC0A0` | same (light `accent/primary` is too dark on near-black) |
-| `island/danger` (6.1, the terminal's errors) | `#FF7A6B` | same (light `status/danger` is 2.6:1 on near-black) |
+| Token (board name) | OLED dark | Daylight | Used for |
+| --- | --- | --- | --- |
+| `bg/base` (--bg) | `#000000` | `#F5F4F0` | The page; the canvas clears to it |
+| `surface/raised` (--raised, new) | `#0A0B0B` | `#FBFAF7` | Sections that sit on the page |
+| `surface/solid` (--solid) | `#0D0F0F` | `#FFFFFF` | Cards, sheets, menus |
+| `--glass-fill` (--glass; `surface/glass` is its base colour) | `rgba(16,18,18,.62)` | `rgba(255,255,255,.72)` | Cards over the desk (+ blur 24) |
+| `border/default` (--bd) | white 9% | ink `#111614` 10% | Hairlines, card edges |
+| `border/strong` (--bd-s, new) | white 16% | ink 18% | Hover and selected edges |
+| `text/primary` (--t1) | `#F5F7F6` 19.5:1 | `#111614` 16.6:1 | Titles and body |
+| `text/secondary` (--t2) | `#A1ABA9` 8.9:1 | `#4A5552` 7.0:1 | Secondary text |
+| `text/tertiary` (--t3) | `#737D7B` 4.9:1 | `#626C69` 4.9:1 | Labels, metadata |
+| `accent/primary` (--acc; also focus, success, particle-a) | `#2EC0A0` 9.2:1 | `#0F7A66` 4.8:1 | Accent, links, primary button |
+| `accent/primary-hover` (--acc-h) | `#52D9B9` | `#0B5F50` | Accent hover |
+| `accent/contrast` (--acc-c) | `#000000` | `#FFFFFF` | Text on the accent |
+| `accent/secondary` (--amber; also particle-b) | `#FFC56B` | `#B8650F` (3.9:1: a fill, never text) | Lamp, warm highlights, new best |
+| `status/danger` (--danger) | `#FF6B5E` | `#C2321F` | Errors, stop |
+| `island/*` (--island) | `#000000`, text `#F4F7F6` / `#A3B2AF`, accent `#2EC0A0`, amber `#FFC56B`, danger `#FF7A6B` | same | The island and the terminal: always black, like hardware |
+| `overlay/scrim` | `#000000` | `#000000` | Behind overlays |
 
-- **Theme v2 (R2):** dark stays OLED black (`#000`); light becomes **Daylight**, `bg/base`
-  `#F5F4F0`. The table above is the current code; replace it with the full v2 values (keeping
-  every text pair at AA) in the chunk that lands them in `globals.css`. The island stays `#000`.
-  tictacOS and cherryOS follow the theme; Tony, JoyStation and Smokify are always dark.
-- **Dark is OLED black (after 8.5, Nasheet's request):** true black page, canvas and island,
-  near-black surfaces; the 1 px borders are what define the cards. Light is unchanged.
-- Glass cards in dark mode: `rgba(18, 23, 22, 0.55)` + `backdrop-filter: blur(24px)` + 1 px
-  `border/default` + `inset 0 1px 0 rgba(244, 247, 246, 0.06)`.
-- Light-mode amber fails as text (2.4:1): use it only as a fill with dark text, or in the canvas.
+- **OLED:** the page is `#000`, never a grey. Layers separate with 1 px `border/default` edges and the
+  7% top inner highlight (`--glass-highlight`); shadows only for what floats (menus, sheets). Text is
+  `#F5F7F6`, not pure white. Glows only on the accent and the lamp.
+- **Daylight:** paper `#F5F4F0`; cards white with the 10% hairline and a soft two-layer resting shadow
+  (`--rest-shadow`, on the `glass` utility). The accent darkens to `#0F7A66` so links pass.
+- **Amber in Daylight fails as text:** fills, icons and the canvas only. On the island (and the
+  terminal) use `island-amber`, which stays `#FFC56B`.
+- **Always dark:** Tony, JoyStation and Smokify render inside `data-theme-scope="dark"` (DeviceShell),
+  a block in globals.css that re-declares the OLED values (the test keeps it equal to the dark set).
+  tictacOS and cherryOS follow the theme; their colours are their own tokens.
+- **Glass recipe:** `glass` utility = `--glass-fill` + `blur(--blur-glass)` + 1 px `border/default` +
+  `inset 0 1px 0 var(--glass-highlight)` + `var(--rest-shadow)`.
 
 ---
 
@@ -643,7 +642,10 @@ hand), Photos, Indore, Calendar, Settings, Links, the résumé in the phone, Sea
 in `/`'s HTML; the 216.8 KB figures before came from a lost script and aren't comparable. Next: R2.4
 part 3 (light theme, reduced motion, frame check). **R2.4 is done** (part 3, 2026-12-05): Daylight (blush
 wallpaper, light apps; the phone's hardware and the photo viewer stay dark), the reduced-motion lock fix,
-and the frame check. Next in R2: R2.5 (Smokify). Per-chunk notes: `docs/r2-progress.md`. First-load JS on `/`: 216.8 KB after R2.3
+and the frame check. **R2.9 part 1 of 2 is done** (2026-12-05, taken ahead of R2.5): Theme v2 tokens
+(§8's table; new `surface-raised`, `border-strong`, `island-amber`, `--rest-shadow`), the contrast test, the
+always-dark scope for Tony / JoyStation / Smokify. Part 2: the Daylight canvas (graphite ink, contact
+shadows, the window light). Then R2.5 (Smokify). Per-chunk notes: `docs/r2-progress.md`. First-load JS on `/`: 216.8 KB after R2.3
 part 1 (214.7 after R2.1). **React 19 holds a Suspense reveal ~300 ms:** anything lazy that must start
 with a canvas move is loaded by hand and rendered directly (CameraSlot), not with next/dynamic. **No CSS Modules here:** the Turbopack rule makes every `*.css`
 global; device styles are prefixed global files (`tictacos/tictacos.css`, `cherryos/cherryos.css`).

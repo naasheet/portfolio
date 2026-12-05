@@ -111,7 +111,7 @@ function AlertIconBadge({
         "flex size-9 shrink-0 items-center justify-center rounded-chip [&_svg]:size-4",
         alert.tone === "teal" && "bg-island-accent/15 text-island-accent",
         alert.tone === "amber" &&
-          "bg-accent-secondary/15 text-accent-secondary",
+          "bg-island-amber/15 text-island-amber",
         alert.tone === "neutral" && "bg-island-text/10 text-island-text",
         alert.tone === "danger" && "bg-island-danger/15 text-island-danger",
       )}

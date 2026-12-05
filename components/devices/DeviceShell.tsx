@@ -29,6 +29,9 @@ import { LaptopStage } from "./tictacos/LaptopStage";
 import { requestLogin } from "./tictacos/session";
 import { TonyStage } from "./tony/TonyStage";
 
+/** The devices whose interfaces are dark in both themes, as the real products are (R2.9). */
+const ALWAYS_DARK: ReadonlySet<DeviceId> = new Set(["camera", "controller", "speaker"]);
+
 /**
  * The one shell every device interface mounts into (R2.2). Each device's route group has a layout
  * that renders <DeviceShell device="…">, so moving between two routes of one device (/about →
@@ -143,6 +146,8 @@ export function DeviceShell({
       aria-label={d.name}
       data-device-shell={device}
       data-app={app?.id}
+      // R2.9: Tony, JoyStation and Smokify stay dark in both themes (globals.css).
+      data-theme-scope={ALWAYS_DARK.has(device) ? "dark" : undefined}
       className={cn("outline-none", overlay && "pointer-events-auto fixed inset-0")}
     >
       {/* The moves' stage (part 2): under the page, over the canvas. */}

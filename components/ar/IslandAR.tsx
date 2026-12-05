@@ -78,7 +78,7 @@ function HoldLead({ kind }: { kind: "open" | "music" }) {
   }, []);
   const Icon = kind === "open" ? ArrowUpRight : playing ? Pause : Play;
   return (
-    <span className="relative flex size-6 items-center justify-center text-accent-secondary">
+    <span className="relative flex size-6 items-center justify-center text-island-amber">
       <svg
         aria-hidden
         viewBox="0 0 24 24"
@@ -129,7 +129,7 @@ function HoldTrail({ text, duration }: { text: string; duration: number }) {
       </span>
       <span
         ref={left}
-        className="text-caption-1 font-mono text-accent-secondary tabular-nums"
+        className="text-caption-1 font-mono text-island-amber tabular-nums"
       />
     </span>
   );

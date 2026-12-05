@@ -31,23 +31,34 @@
   /* Drop Tailwind's default palette: only our tokens exist. */
   --color-*: initial;
 
-  /* OLED black (after 8.5, Nasheet): true black page, near-black surfaces; borders define cards. */
+  /*
+   * Theme v2 (R2.9): OLED dark. True black page; elevation from hairlines and a 7% inner
+   * highlight, never lighter greys. Ratios on bg/base (lib/__tests__/contrast.test.ts checks
+   * them): t1 19.5, t2 8.9, t3 4.9, accent 9.2.
+   */
   --color-bg-base: #000000;
-  --color-surface-glass: #121716;
-  --color-surface-solid: #0a0d0c;
-  --color-text-primary: #f4f7f6;
-  --color-text-secondary: #a3b2af;
-  --color-text-tertiary: #7a8b88;
-  --color-border-default: #2f3a38;
+  /* --raised: sections that sit on the page. */
+  --color-surface-raised: #0a0b0b;
+  /* The glass fill's base colour (the layer sets the opacity: --glass-fill). */
+  --color-surface-glass: #101212;
+  /* --solid: cards, sheets, menus. */
+  --color-surface-solid: #0d0f0f;
+  --color-text-primary: #f5f7f6;
+  --color-text-secondary: #a1aba9;
+  --color-text-tertiary: #737d7b;
+  /* --bd / --bd-s: hairlines and card edges / hover and selected edges. */
+  --color-border-default: rgb(255 255 255 / 0.09);
+  --color-border-strong: rgb(255 255 255 / 0.16);
   --color-border-focus: #2ec0a0;
   --color-accent-primary: #2ec0a0;
-  --color-accent-primary-hover: #4fd9b8;
+  --color-accent-primary-hover: #52d9b9;
   --color-accent-contrast: #000000;
+  /* --amber: the lamp, warm highlights, a new best. */
   --color-accent-secondary: #ffc56b;
   --color-canvas-particle-a: #2ec0a0;
   --color-canvas-particle-b: #ffc56b;
   --color-status-success: #2ec0a0;
-  --color-status-danger: #ff7a6b;
+  --color-status-danger: #ff6b5e;
   --color-overlay-scrim: #000000;
   /*
    * The island (2.4) is near-black in both themes, so these are never overridden in light.
@@ -58,6 +69,8 @@
   --color-island-text: #f4f7f6;
   --color-island-text-secondary: #a3b2af;
   --color-island-accent: #2ec0a0;
+  /* Amber on the island (and the terminal, which uses its tokens): Daylight's amber is too dark on black. */
+  --color-island-amber: #ffc56b;
   /* The terminal's errors (6.1): the dark danger red, kept in both themes (light's fails on near-black). */
   --color-island-danger: #ff7a6b;
   /*
@@ -124,9 +137,12 @@
 }
 
 :root {
-  --glass-fill: rgba(18, 23, 22, 0.55);
-  /* Faint top inner highlight on glass (inset 0 1px 0). */
-  --glass-highlight: rgba(244, 247, 246, 0.06);
+  /* --glass (R2.9): cards over the desk, with blur 24. */
+  --glass-fill: rgba(16, 18, 18, 0.62);
+  /* The 7% top inner highlight on glass (inset 0 1px 0). */
+  --glass-highlight: rgba(255, 255, 255, 0.07);
+  /* A card at rest: none on OLED (hairlines do it); Daylight's soft two-layer shadow. */
+  --rest-shadow: 0 0 #0000;
   --lift-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.5);
   /* Overlays board: 0 24 64 at 45% black. */
   --overlay-shadow: 0 24px 64px rgb(0 0 0 / 0.45);
@@ -165,31 +181,72 @@
 }
 
 :root[data-theme="light"] {
-  --color-bg-base: #f4f7f6;
-  --color-surface-glass: #e4ebe9;
+  /*
+   * Theme v2 (R2.9): Daylight. Warm paper page, white cards with a 10% hairline and a soft
+   * two-layer shadow; the accent darkens so links pass. Ratios on bg/base: t1 16.6, t2 7.0,
+   * t3 4.9, accent 4.8.
+   */
+  --color-bg-base: #f5f4f0;
+  --color-surface-raised: #fbfaf7;
+  --color-surface-glass: #ffffff;
   --color-surface-solid: #ffffff;
-  --color-text-primary: #121716;
-  --color-text-secondary: #43514f;
-  --color-text-tertiary: #5b6b68;
-  --color-border-default: #c9d4d2;
-  --color-border-focus: #22997f;
-  --color-accent-primary: #187263;
-  --color-accent-primary-hover: #11564a;
+  --color-text-primary: #111614;
+  --color-text-secondary: #4a5552;
+  --color-text-tertiary: #626c69;
+  --color-border-default: rgb(17 22 20 / 0.1);
+  --color-border-strong: rgb(17 22 20 / 0.18);
+  --color-border-focus: #0f7a66;
+  --color-accent-primary: #0f7a66;
+  --color-accent-primary-hover: #0b5f50;
   --color-accent-contrast: #ffffff;
-  /* Fails as text (2.4:1): fill with dark text, or canvas only. */
-  --color-accent-secondary: #e68d1e;
-  --color-canvas-particle-a: #22997f;
-  --color-canvas-particle-b: #ffad3d;
-  --color-status-success: #187263;
-  --color-status-danger: #b42318;
+  --color-accent-secondary: #b8650f;
+  --color-canvas-particle-a: #0f7a66;
+  --color-canvas-particle-b: #b8650f;
+  --color-status-success: #0f7a66;
+  --color-status-danger: #c2321f;
   --color-overlay-scrim: #000000;
 
-  --glass-fill: rgba(228, 235, 233, 0.7);
-  --glass-highlight: rgba(255, 255, 255, 0.7);
-  --lift-shadow: 0 8px 24px -8px rgb(18 23 22 / 0.18);
+  --glass-fill: rgba(255, 255, 255, 0.72);
+  --glass-highlight: rgba(255, 255, 255, 0.9);
+  --rest-shadow: 0 1px 2px rgb(17 22 20 / 0.05), 0 6px 20px -8px rgb(17 22 20 / 0.12);
+  --lift-shadow: 0 8px 24px -8px rgb(17 22 20 / 0.18);
   /* Same shape, lighter: 45% black reads too heavy on the pale page. */
-  --overlay-shadow: 0 24px 64px rgb(18 23 22 / 0.18);
+  --overlay-shadow: 0 24px 64px rgb(17 22 20 / 0.18);
   color-scheme: light;
+}
+
+/*
+ * Always dark (R2.9): Tony, JoyStation and Smokify stay dark in both themes, as the real products
+ * do. DeviceShell sets data-theme-scope="dark" on their shells, and this re-declares the OLED
+ * values there (a theme was page-wide only before). Keep it equal to the @theme static set:
+ * lib/__tests__/contrast.test.ts fails when they drift.
+ */
+[data-theme-scope="dark"] {
+  --color-bg-base: #000000;
+  --color-surface-raised: #0a0b0b;
+  --color-surface-glass: #101212;
+  --color-surface-solid: #0d0f0f;
+  --color-text-primary: #f5f7f6;
+  --color-text-secondary: #a1aba9;
+  --color-text-tertiary: #737d7b;
+  --color-border-default: rgb(255 255 255 / 0.09);
+  --color-border-strong: rgb(255 255 255 / 0.16);
+  --color-border-focus: #2ec0a0;
+  --color-accent-primary: #2ec0a0;
+  --color-accent-primary-hover: #52d9b9;
+  --color-accent-contrast: #000000;
+  --color-accent-secondary: #ffc56b;
+  --color-canvas-particle-a: #2ec0a0;
+  --color-canvas-particle-b: #ffc56b;
+  --color-status-success: #2ec0a0;
+  --color-status-danger: #ff6b5e;
+  --glass-fill: rgba(16, 18, 18, 0.62);
+  --glass-highlight: rgba(255, 255, 255, 0.07);
+  --rest-shadow: 0 0 #0000;
+  --lift-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.5);
+  --overlay-shadow: 0 24px 64px rgb(0 0 0 / 0.45);
+  color-scheme: dark;
+  color: var(--color-text-primary);
 }
 
 /* Font families (CLAUDE.md §7). The --font-sf-* variables come from app/fonts.ts. */
@@ -327,7 +384,9 @@
   -webkit-backdrop-filter: blur(var(--blur-glass));
   backdrop-filter: blur(var(--blur-glass));
   border: 1px solid var(--color-border-default);
-  box-shadow: inset 0 1px 0 var(--glass-highlight);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--rest-shadow);
 }
 
 /*
@@ -391,7 +450,8 @@
       [data-hand-hover],
       [data-state="hover"]
     ) {
-    border-color: var(--color-text-tertiary);
+    /* --bd-s (R2.9): hover and selected edges. */
+    border-color: var(--color-border-strong);
   }
   [data-card][data-interactive]:is(
       :hover,
