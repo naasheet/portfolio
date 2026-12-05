@@ -116,7 +116,11 @@
   border-radius: 54px;
   background: #000;
   color: var(--cherry-ink);
-  font-family: var(--font-sf-text), -apple-system, system-ui, sans-serif;
+  font-family:
+    var(--font-sf-text),
+    -apple-system,
+    system-ui,
+    sans-serif;
   -webkit-font-smoothing: antialiased;
   user-select: none;
 }
@@ -131,6 +135,21 @@
   margin-left: -63px;
   border-radius: 20px;
   background: var(--cherry-island);
+}
+
+/*
+ * R2.8 part 3: the live phone's island is the site's (components/nav/Island.tsx, variant "phone"),
+ * hung where the frame's island is: 11 px down, centred. It grows from there (the card drops
+ * down inside the screen). The still phone (PhoneStage) keeps the plain .cherry-island.
+ */
+.cherry-island-slot {
+  position: absolute;
+  z-index: 7;
+  top: 11px;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  justify-content: center;
 }
 
 /* ---------- The root: the backdrop, the hints, the live phone ---------- */
@@ -262,7 +281,11 @@
   display: block;
   flex-shrink: 0;
   border-radius: 9999px;
-  background: radial-gradient(circle at 35% 30%, var(--cherry-avatar-hi), var(--cherry-avatar-lo));
+  background: radial-gradient(
+    circle at 35% 30%,
+    var(--cherry-avatar-hi),
+    var(--cherry-avatar-lo)
+  );
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
 }
 
@@ -286,14 +309,32 @@
   position: absolute;
   inset: 0;
 }
-.cherry-stop-sky-hi { stop-color: var(--cherry-sky-hi); }
-.cherry-stop-sky-mid { stop-color: var(--cherry-sky-mid); }
-.cherry-stop-sky-lo { stop-color: var(--cherry-sky-lo); }
-.cherry-stop-fruit-hi { stop-color: var(--cherry-fruit-hi); }
-.cherry-stop-fruit-mid { stop-color: var(--cherry-fruit-mid); }
-.cherry-stop-fruit-lo { stop-color: var(--cherry-fruit-lo); }
-.cherry-stop-shine { stop-color: #fff; stop-opacity: 0.55; }
-.cherry-stop-shine-out { stop-color: #fff; stop-opacity: 0; }
+.cherry-stop-sky-hi {
+  stop-color: var(--cherry-sky-hi);
+}
+.cherry-stop-sky-mid {
+  stop-color: var(--cherry-sky-mid);
+}
+.cherry-stop-sky-lo {
+  stop-color: var(--cherry-sky-lo);
+}
+.cherry-stop-fruit-hi {
+  stop-color: var(--cherry-fruit-hi);
+}
+.cherry-stop-fruit-mid {
+  stop-color: var(--cherry-fruit-mid);
+}
+.cherry-stop-fruit-lo {
+  stop-color: var(--cherry-fruit-lo);
+}
+.cherry-stop-shine {
+  stop-color: #fff;
+  stop-opacity: 0.55;
+}
+.cherry-stop-shine-out {
+  stop-color: #fff;
+  stop-opacity: 0;
+}
 .cherry-stem {
   fill: none;
   stroke: var(--cherry-stem);
@@ -366,13 +407,22 @@
   cursor: grabbing;
 }
 .cherry-lock-date {
-  font-family: var(--font-sf-display), -apple-system, system-ui, sans-serif;
+  font-family:
+    var(--font-sf-display),
+    -apple-system,
+    system-ui,
+    sans-serif;
   font-size: var(--cherry-lock-date);
   font-weight: 600;
   color: var(--cherry-ink-soft);
 }
 .cherry-lock-time {
-  font-family: var(--font-sf-rounded), var(--font-sf-display), -apple-system, system-ui, sans-serif;
+  font-family:
+    var(--font-sf-rounded),
+    var(--font-sf-display),
+    -apple-system,
+    system-ui,
+    sans-serif;
   font-size: var(--cherry-lock-time);
   font-weight: 700;
   line-height: 1;
@@ -548,28 +598,42 @@
   border-radius: 9px;
 }
 .cherry-tile--contacts {
-  background: linear-gradient(var(--cherry-tile-paper-hi), var(--cherry-tile-paper-lo));
+  background: linear-gradient(
+    var(--cherry-tile-paper-hi),
+    var(--cherry-tile-paper-lo)
+  );
   color: var(--cherry-tile-grey-ink);
 }
 .cherry-tile--messages {
-  background: linear-gradient(var(--cherry-tile-green-hi), var(--cherry-tile-green-lo));
+  background: linear-gradient(
+    var(--cherry-tile-green-hi),
+    var(--cherry-tile-green-lo)
+  );
   color: #fff;
 }
 .cherry-tile--photos {
   background: #fff;
 }
 .cherry-tile--resume {
-  background: linear-gradient(var(--cherry-tile-cream-hi), var(--cherry-tile-cream-lo));
+  background: linear-gradient(
+    var(--cherry-tile-cream-hi),
+    var(--cherry-tile-cream-lo)
+  );
   color: var(--cherry-tile-red);
 }
 .cherry-tile--mail {
-  background: linear-gradient(var(--cherry-tile-blue-hi), var(--cherry-tile-blue-lo));
+  background: linear-gradient(
+    var(--cherry-tile-blue-hi),
+    var(--cherry-tile-blue-lo)
+  );
   color: #fff;
 }
 .cherry-tile--indore {
   background:
-    linear-gradient(var(--cherry-tile-map-line) 1px, transparent 1px) 0 0 / 12px 12px,
-    linear-gradient(90deg, var(--cherry-tile-map-line) 1px, transparent 1px) 0 0 / 12px 12px,
+    linear-gradient(var(--cherry-tile-map-line) 1px, transparent 1px) 0 0 / 12px
+      12px,
+    linear-gradient(90deg, var(--cherry-tile-map-line) 1px, transparent 1px) 0
+      0 / 12px 12px,
     var(--cherry-tile-map);
 }
 .cherry-pin {
@@ -593,16 +657,26 @@
 }
 .cherry-cal-date {
   margin-top: 2px;
-  font-family: var(--font-sf-display), -apple-system, system-ui, sans-serif;
+  font-family:
+    var(--font-sf-display),
+    -apple-system,
+    system-ui,
+    sans-serif;
   font-size: 28px;
   font-weight: 400;
 }
 .cherry-tile--settings {
-  background: linear-gradient(var(--cherry-tile-steel-hi), var(--cherry-tile-steel-lo));
+  background: linear-gradient(
+    var(--cherry-tile-steel-hi),
+    var(--cherry-tile-steel-lo)
+  );
   color: #fff;
 }
 .cherry-tile--smokify {
-  background: linear-gradient(var(--cherry-tile-smoke-hi), var(--cherry-tile-smoke-lo));
+  background: linear-gradient(
+    var(--cherry-tile-smoke-hi),
+    var(--cherry-tile-smoke-lo)
+  );
   color: var(--cherry-tile-smoke-ink);
 }
 .cherry-tile--tony {
@@ -610,17 +684,31 @@
   color: var(--cherry-amber);
 }
 .cherry-tile--joystation {
-  background: linear-gradient(var(--cherry-tile-indigo-hi), var(--cherry-tile-indigo-lo));
+  background: linear-gradient(
+    var(--cherry-tile-indigo-hi),
+    var(--cherry-tile-indigo-lo)
+  );
   color: #fff;
 }
 .cherry-tile--links {
-  background: linear-gradient(var(--cherry-tile-coral-hi), var(--cherry-tile-coral-lo));
+  background: linear-gradient(
+    var(--cherry-tile-coral-hi),
+    var(--cherry-tile-coral-lo)
+  );
   color: #fff;
 }
-.cherry-fill-teal { fill: var(--cherry-teal); }
-.cherry-fill-amber { fill: var(--cherry-amber); }
-.cherry-fill-indigo { fill: var(--cherry-indigo); }
-.cherry-fill-red { fill: var(--cherry-tile-red); }
+.cherry-fill-teal {
+  fill: var(--cherry-teal);
+}
+.cherry-fill-amber {
+  fill: var(--cherry-amber);
+}
+.cherry-fill-indigo {
+  fill: var(--cherry-indigo);
+}
+.cherry-fill-red {
+  fill: var(--cherry-tile-red);
+}
 
 /* ---------- Home indicator ---------- */
 
@@ -715,7 +803,11 @@
   display: flex;
   justify-content: center;
   border-radius: 118px 118px 0 0;
-  background: linear-gradient(180deg, rgba(116, 227, 198, 0.28), rgba(116, 227, 198, 0) 85%);
+  background: linear-gradient(
+    180deg,
+    rgba(116, 227, 198, 0.28),
+    rgba(116, 227, 198, 0) 85%
+  );
 }
 .cherry-poster-label {
   margin-top: 132px;
@@ -732,12 +824,20 @@
   left: 0;
   right: 0;
   text-align: center;
-  font-family: var(--font-sf-display), -apple-system, system-ui, sans-serif;
+  font-family:
+    var(--font-sf-display),
+    -apple-system,
+    system-ui,
+    sans-serif;
   font-size: 64px;
   font-weight: 700;
   line-height: 0.95;
   letter-spacing: -0.03em;
-  background: linear-gradient(180deg, var(--cherry-name-hi), var(--cherry-name-lo));
+  background: linear-gradient(
+    180deg,
+    var(--cherry-name-hi),
+    var(--cherry-name-lo)
+  );
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -1048,7 +1148,11 @@
 }
 .cherry-large-title {
   margin-top: 10px;
-  font-family: var(--font-sf-display), -apple-system, system-ui, sans-serif;
+  font-family:
+    var(--font-sf-display),
+    -apple-system,
+    system-ui,
+    sans-serif;
   font-size: 34px;
   font-weight: 700;
   line-height: 1.1;
@@ -1131,12 +1235,48 @@
   display: flex;
   opacity: 0.55;
 }
-.cherry-photo-ph--0 { background: linear-gradient(135deg, var(--cherry-teal), var(--cherry-poster-mid)); }
-.cherry-photo-ph--1 { background: linear-gradient(135deg, var(--cherry-sky-hi), var(--cherry-sky-lo)); }
-.cherry-photo-ph--2 { background: linear-gradient(135deg, var(--cherry-amber), var(--cherry-sky-mid)); }
-.cherry-photo-ph--3 { background: linear-gradient(135deg, var(--cherry-indigo), var(--cherry-tile-graphite)); }
-.cherry-photo-ph--4 { background: linear-gradient(135deg, var(--cherry-tile-steel-hi), var(--cherry-tile-graphite)); }
-.cherry-photo-ph--5 { background: linear-gradient(135deg, var(--cherry-tile-coral-lo), var(--cherry-poster-mid)); }
+.cherry-photo-ph--0 {
+  background: linear-gradient(
+    135deg,
+    var(--cherry-teal),
+    var(--cherry-poster-mid)
+  );
+}
+.cherry-photo-ph--1 {
+  background: linear-gradient(
+    135deg,
+    var(--cherry-sky-hi),
+    var(--cherry-sky-lo)
+  );
+}
+.cherry-photo-ph--2 {
+  background: linear-gradient(
+    135deg,
+    var(--cherry-amber),
+    var(--cherry-sky-mid)
+  );
+}
+.cherry-photo-ph--3 {
+  background: linear-gradient(
+    135deg,
+    var(--cherry-indigo),
+    var(--cherry-tile-graphite)
+  );
+}
+.cherry-photo-ph--4 {
+  background: linear-gradient(
+    135deg,
+    var(--cherry-tile-steel-hi),
+    var(--cherry-tile-graphite)
+  );
+}
+.cherry-photo-ph--5 {
+  background: linear-gradient(
+    135deg,
+    var(--cherry-tile-coral-lo),
+    var(--cherry-poster-mid)
+  );
+}
 .cherry-photo-bar {
   position: absolute;
   z-index: 1;
@@ -1243,14 +1383,40 @@
   width: 100%;
   height: auto;
 }
-.cherry-map-land { fill: var(--cherry-map-land); }
-.cherry-map-river { fill: none; stroke: var(--cherry-map-water); stroke-width: 10; stroke-linecap: round; }
-.cherry-map-lake { fill: var(--cherry-map-water); }
-.cherry-map-ring { fill: none; stroke: var(--cherry-map-road); stroke-width: 5; }
-.cherry-map-street { fill: none; stroke: var(--cherry-map-street); stroke-width: 2; }
-.cherry-map-halo { fill: var(--cherry-tile-red); opacity: 0.18; }
-.cherry-map-pin { fill: var(--cherry-tile-red); stroke: #fff; stroke-width: 2; }
-.cherry-map-pin-dot { fill: #fff; }
+.cherry-map-land {
+  fill: var(--cherry-map-land);
+}
+.cherry-map-river {
+  fill: none;
+  stroke: var(--cherry-map-water);
+  stroke-width: 10;
+  stroke-linecap: round;
+}
+.cherry-map-lake {
+  fill: var(--cherry-map-water);
+}
+.cherry-map-ring {
+  fill: none;
+  stroke: var(--cherry-map-road);
+  stroke-width: 5;
+}
+.cherry-map-street {
+  fill: none;
+  stroke: var(--cherry-map-street);
+  stroke-width: 2;
+}
+.cherry-map-halo {
+  fill: var(--cherry-tile-red);
+  opacity: 0.18;
+}
+.cherry-map-pin {
+  fill: var(--cherry-tile-red);
+  stroke: #fff;
+  stroke-width: 2;
+}
+.cherry-map-pin-dot {
+  fill: #fff;
+}
 
 /* Calendar. */
 .cherry-cal-grid {
@@ -1358,7 +1524,6 @@
   color: var(--cherry-label);
 }
 
-
 /* ---------- Daylight (R2.4 part 3): cherryOS follows the site theme ---------- */
 /* The phone's hardware (frame, Dynamic Island) stays dark. The wallpaper turns to a blush sky with
    the same cherries; glass gets lighter with dark ink; the apps are a phone's light mode. Text
@@ -1425,6 +1590,7 @@
   .cherry-hint,
   .cherry-live .cherry-status,
   .cherry-live .cherry-island,
+  .cherry-live .cherry-island-slot,
   .cherry-indicator-bar {
     display: none;
   }

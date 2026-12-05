@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { islandCopy } from "@/content/island";
 import { focusRing } from "@/components/ui/controlStyles";
 import { Ring, RING_C } from "@/components/nav/island/Ring";
+import { RollingNumber } from "@/components/nav/island/RollingNumber";
 import { island, type ActivityView } from "@/lib/island";
 import { gsap } from "@/lib/motion/gsap";
 import { cn } from "@/lib/utils";
@@ -119,9 +120,10 @@ function GameCard({ data, id }: { data: GameData; id: string }) {
           <span className="text-caption-2 font-mono tracking-wider text-island-text-secondary uppercase">
             {data.paused ? g.paused(data.name) : g.playing(data.name)}
           </span>
-          <span className="text-large-title font-mono font-semibold text-island-text tabular-nums">
-            {fmt(data.score)}
-          </span>
+          <RollingNumber
+            value={fmt(data.score)}
+            className="text-large-title font-mono font-semibold text-island-text"
+          />
           {data.best !== undefined ? (
             <span className="text-caption-1 text-island-text-secondary">
               {g.best(fmt(data.best), data.rank)}
@@ -172,13 +174,43 @@ const viewFor = (id: string): ActivityView<GameData> => ({
       <span className="text-footnote font-semibold text-island-text lg:text-subhead">
         {data.name}
       </span>
-      <span className="text-subhead font-mono font-semibold text-island-text tabular-nums">
-        {fmt(data.score)}
+      <RollingNumber
+        value={fmt(data.score)}
+        className="text-subhead font-mono font-semibold text-island-text"
+      />
+      <TimeRing data={data} text="seconds" />
+    </span>
+  ),
+  // Peek (R2.8 part 2): the score over the best and the time left.
+  Peek: ({ data }) => (
+    <span className="flex items-center gap-2.5 whitespace-nowrap">
+      <Tile data={data} />
+      <span className="flex flex-col leading-tight">
+        <span className="flex items-baseline gap-2">
+          <span className="text-footnote font-semibold text-island-text">
+            {data.name}
+          </span>
+          <RollingNumber
+            value={fmt(data.score)}
+            className="text-footnote font-mono font-semibold text-island-text"
+          />
+        </span>
+        <span className="text-caption-1 text-island-text-secondary">
+          {data.best !== undefined
+            ? g.best(fmt(data.best), data.rank)
+            : islandCopy.peek.gameLeft(clock(msLeft(data)))}
+        </span>
       </span>
       <TimeRing data={data} text="seconds" />
     </span>
   ),
   Minimal: ({ data }) => <TimeRing data={data} text="seconds" />,
+  Trail: ({ data }) => (
+    <RollingNumber
+      value={fmt(data.score)}
+      className="text-subhead font-mono font-semibold text-island-text"
+    />
+  ),
   Row: ({ data }) => (
     <span className="flex w-full items-center gap-3">
       <Tile data={data} />

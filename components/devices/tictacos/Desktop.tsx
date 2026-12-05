@@ -11,6 +11,7 @@ import { AboutApp } from "./AboutApp";
 import { Dock } from "./Dock";
 import { FILES_SIDEBAR, FilesApp, FilesToolbar } from "./FilesApp";
 import { Boot, Login } from "./Login";
+import { DeviceIsland } from "@/components/nav/island/DeviceIsland";
 import { MenuBar } from "./MenuBar";
 import { OrchardApp, OrchardToolbar } from "./OrchardApp";
 import {
@@ -41,7 +42,6 @@ import { notify } from "./noteStore";
 import { SETTINGS_SIDEBAR, SettingsApp, SettingsToolbar } from "./SettingsApp";
 import { Spotlight } from "./Spotlight";
 import { tracks } from "@/content/music";
-import { getIsland, subscribeIsland } from "@/lib/island";
 import { TICTAC_OPEN_EVENT } from "@/lib/shortcuts";
 import "./tictacos.css";
 
@@ -162,7 +162,7 @@ export function Desktop() {
     return () => window.removeEventListener(TICTAC_OPEN_EVENT, onOpen);
   }, [router]);
 
-  // Notifications: Smokify's now playing, and the site's alerts (the island is hidden in here).
+  // Notifications: Smokify's now playing. (The site's alerts show in the notch since R2.8 part 3.)
   useEffect(() => {
     const announce = () => {
       const { playing, trackIndex } = useStore.getState().audio;
@@ -181,18 +181,9 @@ export function Desktop() {
         if (playing) announce();
       },
     );
-    // Each queued alert once, as it reaches the head of the island's queue (R2.8).
-    let lastAlert = getIsland().alerts[0]?.id ?? null;
-    const offIsland = subscribeIsland(() => {
-      const alert = getIsland().alerts[0];
-      if (!alert || alert.id === lastAlert) return;
-      lastAlert = alert.id;
-      notify({ app: "system", title: alert.text, body: alert.detail });
-    });
     return () => {
       offTrack();
       offPlay();
-      offIsland();
     };
   }, []);
 
@@ -226,6 +217,15 @@ export function Desktop() {
             onRestart={restart}
             onSpotlight={() => setSpotlight(true)}
           />
+        )}
+        {/*
+         * R2.8 part 3 (board, "On the laptop: a notch"): the island docks into the menu bar, 32 px
+         * high, and drops down to expand, over the windows. Not on the login and boot screens.
+         */}
+        {login || booting ? null : (
+          <div className="absolute top-0 left-1/2 z-[1002] -translate-x-1/2">
+            <DeviceIsland device="laptop" place="inside" />
+          </div>
         )}
 
         <div ref={area} className="absolute inset-0">

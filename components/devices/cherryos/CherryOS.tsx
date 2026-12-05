@@ -1,8 +1,14 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useSyncExternalStore,
+} from "react";
 import { Kbd } from "@/components/ui/Kbd";
+import { DeviceIsland } from "@/components/nav/island/DeviceIsland";
 import { cherryCopy } from "@/content/cherryos";
 import { closeDevice } from "@/lib/devices";
 import { cameFromHome, peekDeskOpen } from "@/lib/motion/pageTransition";
@@ -40,7 +46,7 @@ function SideHints() {
   return (
     <>
       <div className="cherry-hint cherry-hint--left">
-        <p className="font-mono text-caption-2 tracking-wide text-text-secondary uppercase">
+        <p className="text-caption-2 font-mono tracking-wide text-text-secondary uppercase">
           {t.eyebrow}
         </p>
         <p className="mt-2 text-title-2 font-semibold text-text-primary">
@@ -54,7 +60,10 @@ function SideHints() {
       </div>
       <ul aria-hidden className="cherry-hint cherry-hint--right">
         {t.keys.map((k) => (
-          <li key={k.key} className="flex items-center gap-3 text-footnote text-text-secondary">
+          <li
+            key={k.key}
+            className="flex items-center gap-3 text-footnote text-text-secondary"
+          >
             <Kbd className="min-w-8 justify-center">{k.key}</Kbd>
             {k.label}
           </li>
@@ -95,11 +104,15 @@ export function CherryOS() {
   // Picked up (or shown again after a visit elsewhere): locked from the desk, else straight in.
   useLayoutEffect(() => {
     const fresh = useStore.getState().device;
-    const screen = screenForApp(fresh.id === "phone" ? fresh.app : null) ?? null;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const screen =
+      screenForApp(fresh.id === "phone" ? fresh.app : null) ?? null;
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
     // Picked up from the desk. Under reduced motion navigate() doesn't flag a desk open (no move
     // plays), so ask whether the desk pushed this very page: the lock screen still shows.
-    const desk = peekDeskOpen() || (reduced && cameFromHome(pathAtMount.current));
+    const desk =
+      peekDeskOpen() || (reduced && cameFromHome(pathAtMount.current));
     resetPhone(desk, screen);
     if (!desk) return;
     if (reduced) {
@@ -114,7 +127,8 @@ export function CherryOS() {
   useLayoutEffect(() => {
     const el = root.current;
     if (!el) return;
-    const fit = () => el.style.setProperty("--cherry-hand", String(phoneHandScale()));
+    const fit = () =>
+      el.style.setProperty("--cherry-hand", String(phoneHandScale()));
     fit();
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
@@ -127,8 +141,11 @@ export function CherryOS() {
     if (screen === undefined || screen === getPhone().app) return;
     if (screen === null) goHome();
     else {
-      const el = root.current?.querySelector(".cherry-live .cherry-screen") ?? null;
-      const icon = el?.querySelector(`[data-cherry-icon="${screen}"] .cherry-tile`) ?? null;
+      const el =
+        root.current?.querySelector(".cherry-live .cherry-screen") ?? null;
+      const icon =
+        el?.querySelector(`[data-cherry-icon="${screen}"] .cherry-tile`) ??
+        null;
       openScreen(screen, frameIn(el as HTMLElement | null, icon));
     }
   }, [app]);
@@ -136,14 +153,17 @@ export function CherryOS() {
   // 2 About me, 6 Messages, ↑ unlock / home.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.repeat)
+        return;
       if (typing(e.target) || document.querySelector("[data-overlay]")) return;
       if (e.key === "2" || e.key === "6") {
         e.preventDefault();
         unlockPhone();
         launch(router, e.key === "2" ? "contacts" : "messages");
       } else if (e.key === "ArrowUp") {
-        const inScroller = e.target instanceof Element && e.target.closest("[data-cherry-scroll]");
+        const inScroller =
+          e.target instanceof Element &&
+          e.target.closest("[data-cherry-scroll]");
         if (getPhone().lock !== "on" && inScroller) return;
         e.preventDefault();
         toHome(router);
@@ -154,9 +174,16 @@ export function CherryOS() {
   }, [router]);
 
   return (
-    <div ref={root} className={cn("cherry-tokens cherry-root", sfRounded.variable)}>
+    <div
+      ref={root}
+      className={cn("cherry-tokens cherry-root", sfRounded.variable)}
+    >
       {/* A click outside puts the phone down (Esc does too; this is the pointer's way). */}
-      <div aria-hidden className="cherry-backdrop" onClick={() => closeDevice(router)} />
+      <div
+        aria-hidden
+        className="cherry-backdrop"
+        onClick={() => closeDevice(router)}
+      />
       <SideHints />
       <div className="cherry-phone cherry-live">
         <div className="cherry-screen">
@@ -166,7 +193,10 @@ export function CherryOS() {
           {phone.search && phone.lock === "off" ? <SearchSheet /> : null}
           <LockScreen />
           <StatusBar />
-          <div aria-hidden className="cherry-island" />
+          {/* R2.8 part 3: the phone's own Dynamic Island holds the site's activities. */}
+          <div className="cherry-island-slot">
+            <DeviceIsland device="phone" place="inside" />
+          </div>
           <HomeIndicator />
         </div>
       </div>

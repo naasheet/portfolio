@@ -261,6 +261,9 @@ const handView: ActivityView<HandData> = {
   Peek: ({ data }) =>
     data.hold ? <HoldCompact hold={data.hold} /> : <HandPeek />,
   Row: () => <HandRow />,
+  Trail: () => (
+    <span aria-hidden className="size-2.5 rounded-chip bg-island-accent" />
+  ),
   Expanded: () => <HandCard />,
   label: ({ hold }) => (hold ? t.label : h.label(landmarks.fps)),
 };

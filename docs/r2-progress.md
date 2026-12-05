@@ -1276,3 +1276,28 @@ Frames: `stuff/reference/r2/R2.8_island_01–07.png` (the prompt said `docs/fram
 - The goo's look on your screen (blur 5, threshold 22 / −9 in the `<filter>`; `TUCK_X`, the 12 px swap
   lean) and its feel at 340 ms; the 300 ms peek; the dim's strength (0.55); the score's roll.
 - Transitions on the low-end laptop (see the 4× note above).
+
+---
+
+## R2.8 Island v2 — part 3 of 3: inside devices (2026-12-05) · **built, browser check still to do**
+
+### Done (typecheck, lint, test 213, build pass; NOT yet checked in a browser)
+- `Island` takes a `variant`: `nav` (steps aside while a device is open, so only one island is
+  ever mounted), `notch`, `phone`, `top`, `alerts`. `components/nav/island/DeviceIsland.tsx` picks it:
+  from md, laptop → `notch` (in tictacOS's Desktop, over the menu bar, z 1002; not on login / boot),
+  phone → `phone` (replaces cherryOS's `.cherry-island` with `.cherry-island-slot`, 11 px down),
+  camera / controller / speaker → `top` (centre of the shell's bar; nothing when idle). Below md, in
+  any device: `alerts` (top centre, alerts and an opened card only).
+- Notch: 32 high, min 176 wide, square top / 12 px bottom corners, content at zoom 0.72, the second
+  activity inside it on the right (click swaps); drops down to the 420 card. Phone: 37 × 126 idle,
+  `Minimal` left and the new `ActivityView.Trail` right of the camera (music bars, Hand dot, game
+  score, sending ring), a 37 circle for the second, card 386 wide. No page dim inside the laptop or phone.
+- tictacOS no longer turns alerts into notifications (they're in the notch). The route context moved
+  to NavBar; its device half was dropped (decision: the menu bar, status bar and shell bar already
+  say where you are, so the island doesn't repeat it; the board's "device / route" row is route only).
+
+### Left
+- Browser check at 1440 and 390, both themes, reduced motion: the notch in tictacOS (drop-down card
+  over windows, alerts), the phone's island in hand (lead / trail, circle, card inside the screen),
+  the top centre on Tony / JoyStation / Smokify, alerts-only on a phone; the "In place" frames and
+  60 fps. Then update CLAUDE.md §15 (R2.8 done) and commit.

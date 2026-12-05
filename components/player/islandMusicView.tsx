@@ -69,6 +69,7 @@ export const musicView: ActivityView<MusicData> = {
     );
   },
   Minimal: () => <Cover size={32} />,
+  Trail: () => <Bars className="text-island-accent" />,
   Row: ({ data }) => (
     <span className="flex w-full items-center gap-3">
       <Cover size={32} />

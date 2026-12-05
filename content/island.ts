@@ -58,6 +58,15 @@ export const islandCopy = {
     delivered: "Delivered",
     label: (to: string) => `Sending a message to ${to}`,
   },
+  /** The route context (R2.8): where you are, for 1.2 s after a route change. */
+  context: {
+    here: "You're here",
+    label: (name: string) => `You're on ${name}`,
+  },
+  /** Peek subtitles (a 300 ms hover on the pill). */
+  peek: {
+    gameLeft: (time: string) => `${time} left`,
+  },
   now: {
     title: "Now",
     label: "What I'm doing now",

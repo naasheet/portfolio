@@ -45,6 +45,7 @@ const sendingView: ActivityView<SendingData> = {
       <MessageCircle aria-hidden className="size-3" fill="currentColor" />
     </Ring>
   ),
+  Trail: () => <Spinner />,
   Peek: ({ data }) => (
     <span className="flex items-center gap-2.5 whitespace-nowrap">
       <Icon />

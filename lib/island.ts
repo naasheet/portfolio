@@ -46,6 +46,16 @@ export type ActivityViewProps<D = unknown> = { data: D };
 export type ActivityView<D = unknown> = {
   /** The pill: leading art / icon, title, trailing live data. 48 high (42 on phones). */
   Compact: ComponentType<ActivityViewProps<D>>;
+  /**
+   * The pill after a 300 ms hover (R2.8 part 2, board "Mouse"): 4 px taller, the title with its
+   * subtitle under it. Without it the pill doesn't change on hover.
+   */
+  Peek?: ComponentType<ActivityViewProps<D>>;
+  /**
+   * The phone's own island (R2.8 part 3): the trailing side, right of the camera (the leading
+   * side is Minimal). Bars, a ring, a dot. Without it the right side stays black.
+   */
+  Trail?: ComponentType<ActivityViewProps<D>>;
   /** The 48 circle beside the pill. */
   Minimal: ComponentType<ActivityViewProps<D>>;
   /** The 420 card. Without it a click only pins the activity. */
@@ -175,16 +185,14 @@ export const sameAlert = (
 const get = (): IslandState => useStore.getState().island;
 /** Every write keeps `activities` in display order (pins, rank, newest), so readers just slice. */
 const set = (partial: Partial<IslandState>) =>
-  useStore
-    .getState()
-    .island.patch(
-      partial.activities
-        ? {
-            ...partial,
-            activities: orderActivities(partial.activities, Date.now()),
-          }
-        : partial,
-    );
+  useStore.getState().island.patch(
+    partial.activities
+      ? {
+          ...partial,
+          activities: orderActivities(partial.activities, Date.now()),
+        }
+      : partial,
+  );
 
 let nextAlertId = 1;
 /** expand(id, { focus: true }) from outside the island (5.5): the island focuses the card. */

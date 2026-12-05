@@ -3,6 +3,7 @@
 import { useLayoutEffect } from "react";
 import { IslandMusicLoader } from "@/components/player/IslandMusicLoader";
 import { Island } from "./Island";
+import { IslandContext } from "./island/IslandContext";
 import { ModeSwitch } from "./ModeSwitch";
 import { NavAutoHide } from "./NavAutoHide";
 import { NavCircles } from "./NavCircles";
@@ -48,6 +49,7 @@ export default function NavBar() {
       <NavAutoHide />
       <NavOverlays />
       <IslandMusicLoader />
+      <IslandContext />
     </>
   );
 }

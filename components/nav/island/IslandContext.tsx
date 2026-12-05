@@ -3,7 +3,6 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { chapterNumber, chapters } from "@/content/chapters";
-import { devices } from "@/content/devices";
 import { copy } from "@/content/copy";
 import { islandCopy } from "@/content/island";
 import { getIsland, island, type ActivityView } from "@/lib/island";
@@ -11,12 +10,11 @@ import { useStore } from "@/lib/store";
 
 const c = islandCopy.context;
 
-/** Where you are: a page ("03", "Work") or a device ("tictacOS", "Files"). */
-type ContextData = { number: string; name: string; detail?: string };
+/** Where you are: a page ("03", "Work"). */
+type ContextData = { number: string; name: string };
 
 /** After a route change the context shows this long (board, "Priority": 1.2 s). */
 const ROUTE_MS = 1200;
-const DEVICE_ID = "device";
 const ROUTE_ID = "route";
 
 const contextView: ActivityView<ContextData> = {
@@ -30,11 +28,6 @@ const contextView: ActivityView<ContextData> = {
       <span className="text-subhead font-semibold text-island-text">
         {data.name}
       </span>
-      {data.detail ? (
-        <span className="text-footnote text-island-text-secondary">
-          {data.detail}
-        </span>
-      ) : null}
     </span>
   ),
   Minimal: ({ data }) => (
@@ -49,7 +42,7 @@ const contextView: ActivityView<ContextData> = {
       </span>
       <span className="flex min-w-0 flex-col leading-tight">
         <span className="text-subhead font-semibold text-island-text">
-          {data.detail ? c.device(data.name, data.detail) : data.name}
+          {data.name}
         </span>
         <span className="text-caption-1 text-island-text-secondary">
           {c.here}
@@ -57,7 +50,7 @@ const contextView: ActivityView<ContextData> = {
       </span>
     </span>
   ),
-  label: (d) => c.label(d.detail ? c.device(d.name, d.detail) : d.name),
+  label: (d) => c.label(d.name),
 };
 
 /** Another activity is live (not a context one): only then is a route worth announcing. */
@@ -65,53 +58,16 @@ const othersLive = () =>
   getIsland().activities.some((a) => a.kind !== "device");
 
 /**
- * The device / route context (R2.8 part 2; Island v2 board, "Priority" rank 5). While a device is
- * open it stays in the island (the interface's name and app); after a route change it shows for
- * 1.2 s, but only when something else is live: with nothing live, the idle island already says
- * where you are. Lowest rank, so it usually sits in the circle or the stack. Renders nothing.
+ * The route context (R2.8; Island v2 board, "Priority" rank 5): after a route change "01 Home"
+ * shows for 1.2 s, but only when something else is live (with nothing live, the idle island
+ * already says where you are). Lowest rank, so it usually sits in the circle or the stack.
+ * Inside a device it doesn't run (part 3): the menu bar, the phone's status bar and the shell's
+ * bar already say where you are, so the island doesn't repeat it. Mounted by NavBar (always,
+ * also while a device hides the nav's island). Renders nothing.
  */
 export function IslandContext() {
   const pathname = usePathname();
   const first = useRef(true);
-
-  // The open device (a route, or Tony's overlay).
-  useEffect(() => {
-    const show = (
-      id: keyof typeof devices | null,
-      app: string | null,
-      overlay: keyof typeof devices | null,
-    ) => {
-      const which = id ?? overlay;
-      if (!which) {
-        island.remove(DEVICE_ID);
-        return;
-      }
-      const d = devices[which];
-      const appName = d.apps.find((a) => a.id === app)?.name;
-      island.push({
-        id: DEVICE_ID,
-        kind: "device",
-        data: { number: "", name: d.name, detail: appName },
-        view: contextView,
-      });
-    };
-    const read = () => {
-      const { id, app, overlay } = useStore.getState().device;
-      show(id, app, overlay);
-    };
-    read();
-    const off = useStore.subscribe(
-      (s) => [s.device.id, s.device.app, s.device.overlay] as const,
-      read,
-      {
-        equalityFn: (a, b) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2],
-      },
-    );
-    return () => {
-      off();
-      island.remove(DEVICE_ID);
-    };
-  }, []);
 
   // A route change: 1.2 s of "03 Work" (not on the first page of the visit).
   useEffect(() => {

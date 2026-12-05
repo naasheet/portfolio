@@ -36,7 +36,6 @@ import { cn } from "@/lib/utils";
 import { ChapterLink } from "./ChapterLink";
 import { EqBars } from "./EqBars";
 import { IslandAlertView } from "./IslandAlert";
-import { IslandContext } from "./island/IslandContext";
 import { IslandStack } from "./island/IslandStack";
 
 /** Retract the links this long after the pointer leaves (Navigation board). */
@@ -101,8 +100,32 @@ const desktopWidth = () => window.matchMedia("(min-width: 64rem)").matches;
  * Esc chain lives in lib/shortcuts.ts). A click on the pill expands it; on the circle, swaps.
  * State: the store's `island` slice through lib/island.ts. Each activity draws itself (its
  * `view`), so its code loads with its feature.
+ *
+ * Variants (R2.8 part 3, board "In place"): `nav` (the site nav, above); inside devices, `notch`
+ * (tictacOS: docked into the menu bar, 32 high, dropping down to expand), `phone` (cherryOS in
+ * hand: the phone's own Dynamic Island, lead and trail around the camera), `top` (Tony,
+ * JoyStation, Smokify: top centre in the shell's bar, nothing when idle) and `alerts` (a real
+ * phone inside any device: alerts and an opened card only; there's no room for a live pill).
+ * Exactly one is mounted: the nav's steps aside while a device is open, and DeviceIsland picks
+ * the device's by width.
  */
-export function Island() {
+export type IslandVariant = "nav" | "top" | "notch" | "phone" | "alerts";
+
+export function Island({ variant = "nav" }: { variant?: IslandVariant }) {
+  const deviceOpen = useStore(
+    (s) => s.device.id !== null || s.device.overlay !== null,
+  );
+  if (variant === "nav" && deviceOpen) return null;
+  return <IslandBody variant={variant} />;
+}
+
+/** Sizes per variant and shape (Island v2 board; phone frame: the screen is 402 wide). */
+const NOTCH_RADIUS = 12;
+
+function IslandBody({ variant }: { variant: IslandVariant }) {
+  const isNav = variant === "nav";
+  /** Mouse hover features (peek, the links): the nav and the top centre. */
+  const hoverable = variant === "nav" || variant === "top";
   const activities = useStore((s) => s.island.activities);
   const alert = useStore((s) => s.island.alerts[0] ?? null);
   const queued = useStore((s) => s.island.alerts.length - 1);
@@ -131,7 +154,10 @@ export function Island() {
   /** The activity being peeked (an id, so a new primary is never peeked by accident). */
   const [peekId, setPeekId] = useState<string | null>(null);
 
-  const { primary, secondary, overflow, ordered } = splitLive(activities);
+  // A real phone inside a device: no live pill, only alerts and a card opened from elsewhere.
+  const { primary, secondary, overflow, ordered } = splitLive(
+    variant === "alerts" ? [] : activities,
+  );
   const expanded = expandedId
     ? activities.find((a) => a.id === expandedId)
     : undefined;
@@ -145,8 +171,12 @@ export function Island() {
           ? "nav"
           : "idle";
 
-  const peeking = shape === "live" && primary !== null && peekId === primary.id;
-  const circleId = shape === "live" && secondary ? secondary.id : null;
+  const peeking =
+    hoverable && shape === "live" && primary !== null && peekId === primary.id;
+  /** The notch has no room for a separate circle: its second activity sits inside it. */
+  const separateCircle = variant !== "notch";
+  const circleId =
+    shape === "live" && secondary && separateCircle ? secondary.id : null;
 
   // The stack only exists beside a live pill.
   const showStack =
@@ -238,11 +268,12 @@ export function Island() {
 
   // Expand (board): the page dims behind the card and the rest of the nav fades to 40 %.
   useEffect(() => {
-    if (shape !== "expanded") return;
+    // Inside the laptop and the phone the card opens over the device's own screen.
+    if (shape !== "expanded" || !hoverable) return;
     const html = document.documentElement;
     html.setAttribute("data-island-expanded", "");
     return () => html.removeAttribute("data-island-expanded");
-  }, [shape]);
+  }, [shape, hoverable]);
 
   // Opened from the keyboard: move focus onto the current link once the links exist.
   useEffect(() => {
@@ -323,7 +354,7 @@ export function Island() {
   // hovering an alert holds it (Island v2 board, "Holds; hover pauses the timer").
   const onPointerEnter = (e: PointerEvent) => {
     if (alert) island.holdAlert(true);
-    if (e.pointerType !== "mouse" || !desktopHover()) return;
+    if (!isNav || e.pointerType !== "mouse" || !desktopHover()) return;
     if (primary) {
       window.clearTimeout(retract.current);
       return;
@@ -346,7 +377,7 @@ export function Island() {
   };
 
   const onFocus = (e: FocusEvent) => {
-    if (!desktopWidth() || navOpen || primary) return;
+    if (!isNav || !desktopWidth() || navOpen || primary) return;
     if (!(e.target instanceof Element) || !e.target.matches(":focus-visible"))
       return;
     if (e.target.hasAttribute("data-island-centre")) {
@@ -549,7 +580,7 @@ export function Island() {
         onClick={() => activate(primary)}
         onKeyDown={onStopKey}
         onPointerEnter={(e) => {
-          if (e.pointerType !== "mouse") return;
+          if (!hoverable || e.pointerType !== "mouse") return;
           const id = primary.id;
           window.clearTimeout(peekTimer.current);
           peekTimer.current = window.setTimeout(() => setPeekId(id), PEEK_MS);
@@ -559,7 +590,12 @@ export function Island() {
           setPeekId(null);
         }}
         className={cn(
-          "flex h-full max-w-[calc(100vw-180px)] cursor-pointer items-center rounded-chip pr-4 pl-1.5 lg:max-w-90",
+          "flex h-full cursor-pointer items-center rounded-chip",
+          variant === "phone"
+            ? "w-full px-2.5"
+            : variant === "notch"
+              ? "max-w-80 pr-3 pl-1.5"
+              : "max-w-[calc(100vw-180px)] pr-4 pl-1.5 lg:max-w-90",
           focusRing,
         )}
       >
@@ -578,7 +614,20 @@ export function Island() {
             exit="leave"
             transition={{ layout: shapeTransition }}
           >
-            {peeking && Peek ? (
+            {variant === "phone" ? (
+              // The phone's island (board, "On the phone"): lead and trail either side of the
+              // camera, like the real one.
+              <span className="flex w-full [zoom:0.82] items-center justify-between gap-10">
+                <primary.view.Minimal data={primary.data} />
+                {primary.view.Trail ? (
+                  <primary.view.Trail data={primary.data} />
+                ) : null}
+              </span>
+            ) : variant === "notch" ? (
+              <span className="flex [zoom:0.72] items-center">
+                <Compact data={primary.data} />
+              </span>
+            ) : peeking && Peek ? (
               <Peek data={primary.data} />
             ) : (
               <Compact data={primary.data} />
@@ -587,51 +636,102 @@ export function Island() {
         </AnimatePresence>
       </button>
     );
+    // The notch's second activity: inside it, on the right (click swaps; ← → from the stop).
+    const Second = secondary?.view.Minimal;
+    if (variant === "notch" && secondary && Second)
+      content = (
+        <>
+          {content}
+          <button
+            type="button"
+            tabIndex={-1}
+            data-cursor="orbit"
+            aria-label={islandCopy.swap(secondary.view.label(secondary.data))}
+            onClick={() => island.pin(secondary.id)}
+            className="flex h-full [zoom:0.72] cursor-pointer items-center border-l border-island-border pr-3 pl-2"
+          >
+            <Second data={secondary.data} />
+          </button>
+        </>
+      );
     contentKey = "live";
-  } else {
+  } else if (isNav) {
     content = centre();
+  } else {
+    // Idle in a device: the notch and the phone's island are empty black shapes.
+    content = <span aria-hidden className="block" />;
   }
 
   // Island v2 board: pill 48 (42 on phones), alert 60, card 420 × auto (full width − 10 px on
-  // phones); idle and the links keep the 2.4 sizes.
+  // phones); idle and the links keep the 2.4 sizes. In devices (part 3): the notch is 32 high and
+  // at least 176 wide; the phone's island 37 × 126 like the frame's, its card the screen − 16.
   const size =
-    shape === "nav"
-      ? "h-12"
-      : shape === "alert"
-        ? alert?.long
-          ? "min-h-15"
-          : "h-15"
-        : shape === "expanded"
-          ? "w-[calc(100vw-20px)] lg:w-105"
-          : shape === "live"
-            ? peeking
-              ? "h-11.5 lg:h-13"
-              : "h-10.5 lg:h-12"
-            : "h-11";
-  const radius =
+    shape === "alert"
+      ? alert?.long
+        ? "min-h-15"
+        : "h-15"
+      : variant === "notch"
+        ? shape === "expanded"
+          ? "w-105"
+          : "h-8 min-w-44"
+        : variant === "phone"
+          ? shape === "expanded"
+            ? "w-[386px]"
+            : "h-[37px] min-w-[126px]"
+          : shape === "nav"
+            ? "h-12"
+            : shape === "expanded"
+              ? "w-[calc(100vw-20px)] lg:w-105"
+              : shape === "live"
+                ? peeking
+                  ? "h-11.5 lg:h-13"
+                  : "h-10.5 lg:h-12"
+                : "h-11";
+  const r =
     shape === "expanded"
       ? 38
       : shape === "alert"
         ? 30
-        : shape === "live"
-          ? (wide ? 24 : 21) + (peeking ? 2 : 0)
-          : shape === "nav"
-            ? 24
-            : 22;
+        : variant === "notch"
+          ? NOTCH_RADIUS
+          : variant === "phone"
+            ? 19
+            : shape === "live"
+              ? (wide ? 24 : 21) + (peeking ? 2 : 0)
+              : shape === "nav"
+                ? 24
+                : 22;
+  // The notch hangs from the menu bar: square on top, round below (it drops down to expand).
+  const radius =
+    variant === "notch"
+      ? {
+          borderTopLeftRadius: 0,
+          borderTopRightRadius: 0,
+          borderBottomLeftRadius: r,
+          borderBottomRightRadius: r,
+        }
+      : { borderRadius: r };
+  /** The top centre and the alerts-only place show nothing when there's nothing to show. */
+  const hidden =
+    shape === "idle" && (variant === "top" || variant === "alerts");
 
   const Minimal = secondary?.view.Minimal;
 
   return (
     <div
       ref={root}
-      className="relative flex items-center gap-2"
+      className={cn(
+        "relative flex gap-2",
+        variant === "notch" ? "items-start" : "items-center",
+        hidden && "hidden",
+      )}
       data-island-root
+      data-island-variant={variant}
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}
       onFocus={onFocus}
       onBlur={onBlur}
     >
-      <IslandContext />
       {/* The goo (board): blur the shapes' alpha, then cut it sharp, so near shapes join. */}
       <svg aria-hidden width="0" height="0" className="absolute">
         <filter
@@ -656,10 +756,13 @@ export function Island() {
             layout
             data-island={shape}
             className={cn(
-              "relative flex items-center overflow-hidden border border-island-border bg-island-bg text-island-text shadow-lift",
+              "relative flex items-center overflow-hidden bg-island-bg text-island-text",
+              variant === "notch" || variant === "phone"
+                ? "border-0"
+                : "border border-island-border shadow-lift",
               size,
             )}
-            style={{ borderRadius: radius }}
+            style={radius}
             transition={{ layout: shapeTransition }}
           >
             <AnimatePresence mode="popLayout" initial={false}>
@@ -685,7 +788,7 @@ export function Island() {
            * goo where it stood), so the pill or the card centres in one move, not two.
            */}
           <AnimatePresence mode="popLayout" initial={false}>
-            {secondary && Minimal && shape === "live" ? (
+            {secondary && Minimal && shape === "live" && separateCircle ? (
               <m.button
                 key="island-circle"
                 layout
@@ -704,7 +807,12 @@ export function Island() {
                 onPointerUp={onCircleUp}
                 onPointerCancel={onCircleUp}
                 onContextMenu={(e) => e.preventDefault()}
-                className="relative flex size-10.5 shrink-0 cursor-pointer items-center justify-center rounded-chip border border-island-border bg-island-bg text-island-text shadow-lift select-none lg:size-12"
+                className={cn(
+                  "relative flex shrink-0 cursor-pointer items-center justify-center rounded-chip bg-island-bg text-island-text select-none",
+                  variant === "phone"
+                    ? "size-[37px] [&>span]:[zoom:0.82]"
+                    : "size-10.5 border border-island-border shadow-lift lg:size-12",
+                )}
                 // Split / merge: out of (and back into) the pill's right edge, through the goo.
                 // Reduced motion: it fades in beside the pill (board).
                 initial={

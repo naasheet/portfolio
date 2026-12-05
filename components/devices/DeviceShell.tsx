@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { AppIcon } from "@/components/home/AppIcon";
+import { DeviceIsland } from "@/components/nav/island/DeviceIsland";
 import { IconButton } from "@/components/ui/IconButton";
 import { Kbd } from "@/components/ui/Kbd";
 import { deviceCopy, devices, type DeviceId } from "@/content/devices";
@@ -30,7 +31,11 @@ import { requestLogin } from "./tictacos/session";
 import { TonyStage } from "./tony/TonyStage";
 
 /** The devices whose interfaces are dark in both themes, as the real products are (R2.9). */
-const ALWAYS_DARK: ReadonlySet<DeviceId> = new Set(["camera", "controller", "speaker"]);
+const ALWAYS_DARK: ReadonlySet<DeviceId> = new Set([
+  "camera",
+  "controller",
+  "speaker",
+]);
 
 /**
  * The one shell every device interface mounts into (R2.2). Each device's route group has a layout
@@ -80,7 +85,9 @@ export function DeviceShell({
     const stage = stageRef.current;
     if (!content || !stage) return;
     const ui = useStore.getState().ui;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
     // Reduced motion: routes get the template's fade; the overlay has no template, so it fades.
     const kind = reduced ? "fade" : moveKind(device);
     let closing = false;
@@ -109,22 +116,23 @@ export function DeviceShell({
       ui.setCanvasCovered(true);
     }
 
-    const closer = reduced && !overlay
-      ? null
-      : () =>
-          new Promise<void>((resolve) => {
-            closing = true;
-            ui.setCanvasCovered(false);
-            // Mid-open: run the open backwards from where it is (twice as fast).
-            if (open?.isActive()) {
-              open.eventCallback("onReverseComplete", () => resolve());
-              open.timeScale(2).reverse();
-              return;
-            }
-            open?.kill();
-            close = closeMove(kind, ctx);
-            close.eventCallback("onComplete", () => resolve());
-          });
+    const closer =
+      reduced && !overlay
+        ? null
+        : () =>
+            new Promise<void>((resolve) => {
+              closing = true;
+              ui.setCanvasCovered(false);
+              // Mid-open: run the open backwards from where it is (twice as fast).
+              if (open?.isActive()) {
+                open.eventCallback("onReverseComplete", () => resolve());
+                open.timeScale(2).reverse();
+                return;
+              }
+              open?.kill();
+              close = closeMove(kind, ctx);
+              close.eventCallback("onComplete", () => resolve());
+            });
     setDeviceCloser(closer);
 
     return () => {
@@ -148,10 +156,17 @@ export function DeviceShell({
       data-app={app?.id}
       // R2.9: Tony, JoyStation and Smokify stay dark in both themes (globals.css).
       data-theme-scope={ALWAYS_DARK.has(device) ? "dark" : undefined}
-      className={cn("outline-none", overlay && "pointer-events-auto fixed inset-0")}
+      className={cn(
+        "outline-none",
+        overlay && "pointer-events-auto fixed inset-0",
+      )}
     >
       {/* The moves' stage (part 2): under the page, over the canvas. */}
-      <div ref={stageRef} aria-hidden className="pointer-events-none fixed inset-0 z-0">
+      <div
+        ref={stageRef}
+        aria-hidden
+        className="pointer-events-none fixed inset-0 z-0"
+      >
         {device === "laptop" ? <LaptopStage /> : null}
         {device === "phone" ? <PhoneStage /> : null}
         {device === "camera" ? <TonyStage /> : null}
@@ -163,9 +178,16 @@ export function DeviceShell({
         />
       </div>
 
-      <div ref={contentRef} className={cn("z-10", overlay ? "absolute inset-0" : "relative")}>
+      <div
+        ref={contentRef}
+        className={cn("z-10", overlay ? "absolute inset-0" : "relative")}
+      >
         {/* The device's screen: opaque behind the page. */}
-        <div aria-hidden data-device-screen className="fixed inset-0 -z-10 bg-bg-base" />
+        <div
+          aria-hidden
+          data-device-screen
+          className="fixed inset-0 -z-10 bg-bg-base"
+        />
         <div
           className={cn(
             "device-bar pointer-events-none fixed inset-x-0 top-0 z-10 flex items-center justify-between gap-4",
@@ -175,13 +197,21 @@ export function DeviceShell({
             (device === "laptop" || device === "phone") && "hidden",
           )}
         >
-          <p className="glass pointer-events-auto flex h-11 min-w-0 items-center gap-2 rounded-chip pr-4 pl-1.5 lg:h-12">
+          <p className="pointer-events-auto flex h-11 min-w-0 items-center gap-2 rounded-chip glass pr-4 pl-1.5 lg:h-12">
             <AppIcon icon={d.icon} size="sm" />
             <span className="truncate text-subhead">
               <span className="font-semibold">{d.name}</span>
-              {app ? <span className="text-text-secondary"> · {app.name}</span> : null}
+              {app ? (
+                <span className="text-text-secondary"> · {app.name}</span>
+              ) : null}
             </span>
           </p>
+          {/* R2.8 part 3: Tony, JoyStation and Smokify keep the island at the top centre. */}
+          {device !== "laptop" && device !== "phone" ? (
+            <div className="pointer-events-auto absolute top-(--nav-inset-top) left-1/2 -translate-x-1/2">
+              <DeviceIsland device={device} place="inside" />
+            </div>
+          ) : null}
           <div className="pointer-events-auto flex items-center gap-3">
             <span
               aria-hidden
@@ -200,6 +230,8 @@ export function DeviceShell({
         </div>
         {children}
       </div>
+      {/* A real phone: the island's alerts at the top centre (R2.8 part 3). */}
+      <DeviceIsland device={device} place="small" />
     </div>
   );
 }
