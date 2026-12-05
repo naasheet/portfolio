@@ -1,11 +1,11 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { Kbd } from "@/components/ui/Kbd";
 import { cherryCopy } from "@/content/cherryos";
 import { closeDevice } from "@/lib/devices";
-import { peekDeskOpen } from "@/lib/motion/pageTransition";
+import { cameFromHome, peekDeskOpen } from "@/lib/motion/pageTransition";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { phoneHandScale } from "../moves";
@@ -40,21 +40,21 @@ function SideHints() {
   return (
     <>
       <div className="cherry-hint cherry-hint--left">
-        <p className="font-mono text-caption-2 tracking-wide text-island-text-secondary uppercase">
+        <p className="font-mono text-caption-2 tracking-wide text-text-secondary uppercase">
           {t.eyebrow}
         </p>
-        <p className="mt-2 text-title-2 font-semibold text-island-text">
+        <p className="mt-2 text-title-2 font-semibold text-text-primary">
           {t.title.map((line) => (
             <span key={line} className="block">
               {line}
             </span>
           ))}
         </p>
-        <p className="mt-2 text-footnote text-island-text-secondary">{t.body}</p>
+        <p className="mt-2 text-footnote text-text-secondary">{t.body}</p>
       </div>
       <ul aria-hidden className="cherry-hint cherry-hint--right">
         {t.keys.map((k) => (
-          <li key={k.key} className="flex items-center gap-3 text-footnote text-island-text-secondary">
+          <li key={k.key} className="flex items-center gap-3 text-footnote text-text-secondary">
             <Kbd className="min-w-8 justify-center">{k.key}</Kbd>
             {k.label}
           </li>
@@ -85,6 +85,9 @@ const typing = (el: EventTarget | null) =>
  */
 export function CherryOS() {
   const router = useRouter();
+  // The new route's path (window.location can still hold the old one in a layout effect).
+  const path = usePathname();
+  const pathAtMount = useRef(path);
   const phone = useSyncExternalStore(subscribePhone, getPhone, getServerPhone);
   const app = useStore((s) => (s.device.id === "phone" ? s.device.app : null));
   const root = useRef<HTMLDivElement>(null);
@@ -93,9 +96,11 @@ export function CherryOS() {
   useLayoutEffect(() => {
     const fresh = useStore.getState().device;
     const screen = screenForApp(fresh.id === "phone" ? fresh.app : null) ?? null;
-    const desk = peekDeskOpen();
-    resetPhone(desk, screen);
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Picked up from the desk. Under reduced motion navigate() doesn't flag a desk open (no move
+    // plays), so ask whether the desk pushed this very page: the lock screen still shows.
+    const desk = peekDeskOpen() || (reduced && cameFromHome(pathAtMount.current));
+    resetPhone(desk, screen);
     if (!desk) return;
     if (reduced) {
       showNotification();

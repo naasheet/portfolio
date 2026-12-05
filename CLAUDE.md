@@ -45,7 +45,8 @@ island, overlays) is frosted glass set in SF Pro.
 ### Routes
 
 - `/` — Home: the desk (see R2 below). Doesn't scroll.
-- `/about`, `/work`, `/skills`, `/contact` — one page each (R.1); `/arcade` below. Numbers and
+- `/about`, `/work`, `/skills`, `/contact` — one page each (R.1); `/arcade` below. Inside the phone
+  (R2.4): `/about` is My Card, `/about?app=home` cherryOS's Home, `/about?app=photos` Photos, `/contact` Messages. Numbers and
   order (01 Home … 06 Contact) come from `content/chapters.ts`.
 - `/work/[slug]` — case studies (MDX)
 - `/arcade`, `/arcade/slice`, `/arcade/stack`
@@ -640,10 +641,32 @@ hand), Photos, Indore, Calendar, Settings, Links, the résumé in the phone, Sea
 `lib/search.ts`). Contact topics gained `hiring` (**[manual] run `supabase/migrations/004_contact_hiring.sql`**).
 **First-load JS on `/`: 255.6 KB** (bf27110: 255.5) measured as the gzip of every module `<script src>`
 in `/`'s HTML; the 216.8 KB figures before came from a lost script and aren't comparable. Next: R2.4
-part 3 (light theme, reduced motion, frame check). Per-chunk notes: `docs/r2-progress.md`. First-load JS on `/`: 216.8 KB after R2.3
+part 3 (light theme, reduced motion, frame check). **R2.4 is done** (part 3, 2026-12-05): Daylight (blush
+wallpaper, light apps; the phone's hardware and the photo viewer stay dark), the reduced-motion lock fix,
+and the frame check. Next in R2: R2.5 (Smokify). Per-chunk notes: `docs/r2-progress.md`. First-load JS on `/`: 216.8 KB after R2.3
 part 1 (214.7 after R2.1). **React 19 holds a Suspense reveal ~300 ms:** anything lazy that must start
 with a canvas move is loaded by hand and rendered directly (CameraSlot), not with next/dynamic. **No CSS Modules here:** the Turbopack rule makes every `*.css`
 global; device styles are prefixed global files (`tictacos/tictacos.css`, `cherryos/cherryos.css`).
+
+**cherryOS (R2.4) in short** (details in `docs/r2-progress.md`):
+- **One tree, two layouts** (`components/devices/cherryos/CherryOS.tsx`, mounted once in the phone's
+  layout): in hand from 768 px (the 426 × 898 framed phone at `phoneHandScale()`, shared with
+  `moves.ts`, so the stage's still phone hands over in place at the 700 ms wake), full screen below
+  (no frame, status bar, island or home bar; Search → "Back to the desk"). Split by CSS only.
+- **State:** `phoneState.ts` (lock on / leaving / off, the open screen, the message, Search; the
+  next open's icon frame; `takeQuiet()` for resets). Lock from the desk only (`peekDeskOpen()`, or
+  `cameFromHome()` under reduced motion); a direct load opens the route's app.
+- **Routes:** Home `/about?app=home` (`devices.phone.deskApp`), My Card `/about`, Messages
+  `/contact`, Photos `/about?app=photos`; other screens don't change the URL. Screens push quietly.
+- **Apps** in `cherryos/apps/` (one per file); `AppLayer.tsx` grows them from the icon (uniform scale,
+  transform + opacity only). Messages = Contact in `apps/messagesState.ts` (the 4.7 rules and words,
+  the same `/api/contact` body); contact topics include `hiring` (004 migration).
+- **Search:** `searchIndex.ts` + `lib/search.ts` (`rankHits`, shared with tictacOS's Spotlight).
+- **Theme:** `:root[data-theme="light"] .cherry-tokens` overrides; text fields and scrollers show no
+  ring (their border / nothing), controls keep the white (dark in light) ring.
+- **Fonts:** SF Pro Rounded Bold (`cherryos/fonts.ts`, `--font-sf-rounded`) for the lock clock only.
+- **Gotcha:** a Tailwind utility on an element that also has an unlayered `cherry-` rule for the same
+  property loses (the rule isn't in a layer): use a modifier class (`cherry-wall-home--on`).
 
 Current phase: **9 — Games** (9.1, the game shell, is next). Phase 8 (AR, 8.1–8.5) is complete.
 Phase 6 (Terminal, 6.1–6.6) is complete. Build order changed after 6.6: Phase 7 (Chatbot) now comes after Phase 9 and before Phase 10 (§14); until then the

@@ -19,7 +19,7 @@ export function PhoneStage() {
     <div className={cn("cherry-tokens", sfRounded.variable)}>
       <div
         data-move="scrim"
-        className="invisible fixed inset-0 bg-overlay-scrim/55 opacity-0 backdrop-blur-[10px]"
+        className="cherry-stage-scrim invisible fixed! opacity-0 backdrop-blur-[10px]"
       />
       <div data-move="phone" className="cherry-phone invisible opacity-0">
         <div className="cherry-screen">

@@ -71,6 +71,11 @@
   --cherry-teal: #23a58c;
   --cherry-amber: #f2a93b;
   --cherry-indigo: #4f5bff;
+  /* Fixed-colour pieces that differ by theme. */
+  --cherry-on-blue: #ffffff;
+  --cherry-tab-on: rgba(255, 255, 255, 0.16);
+  --cherry-hit-on: rgba(255, 255, 255, 0.12);
+  --cherry-label-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
   /* The drawn keyboard, Search, Indore's map. */
   --cherry-kbd-bg: #2b2b2e;
   --cherry-key: #4a4a4e;
@@ -137,7 +142,8 @@
   inset: 0;
 }
 
-.cherry-backdrop {
+.cherry-backdrop,
+.cherry-stage-scrim {
   position: absolute;
   inset: 0;
   background: color-mix(in srgb, var(--color-overlay-scrim) 55%, transparent);
@@ -225,6 +231,12 @@
 /* Text fields show focus on their own field (a brighter border), not with a ring inside it. */
 .cherry-root textarea:focus-visible,
 .cherry-root input:focus-visible {
+  outline: none;
+}
+/* An app's scroller and the app itself take focus when it opens (so the arrows scroll it): no
+   ring around the whole screen, as on a phone. Their controls keep theirs. */
+.cherry-root [data-cherry-scroll]:focus-visible,
+.cherry-root .cherry-app-layer:focus-visible {
   outline: none;
 }
 .cherry-search-field:focus-within {
@@ -471,7 +483,7 @@
   font-size: 12px;
   font-weight: 500;
   line-height: 1.2;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  text-shadow: var(--cherry-label-shadow);
 }
 .cherry-pill {
   position: absolute;
@@ -862,6 +874,7 @@
 }
 .cherry-bubble--you {
   background: var(--cherry-blue);
+  color: var(--cherry-on-blue);
 }
 /* Bubbles rise in on a 260 ms spring (board). */
 .cherry-bubble-in {
@@ -1017,6 +1030,7 @@
 }
 .cherry-key--send {
   background: var(--cherry-blue);
+  color: var(--cherry-on-blue);
   font-size: 15px;
 }
 .cherry-key:active,
@@ -1025,7 +1039,7 @@
 }
 .cherry-key[aria-pressed="true"] {
   background: var(--cherry-ink);
-  color: #000;
+  color: var(--cherry-app-bg);
 }
 
 /* An app's header, grouped lists and switches. */
@@ -1167,7 +1181,7 @@
   color: var(--cherry-ink);
 }
 .cherry-tab[aria-pressed="true"] {
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--cherry-tab-on);
 }
 .cherry-albums {
   display: grid;
@@ -1198,6 +1212,10 @@
   background: #000;
   animation: cherry-fade 200ms var(--ease-out) both;
   touch-action: pan-y;
+  /* Photos are viewed on black in both themes. */
+  --cherry-ink: #ffffff;
+  --cherry-glass-dark: rgba(255, 255, 255, 0.09);
+  color: var(--cherry-ink);
 }
 @keyframes cherry-fade {
   from {
@@ -1252,6 +1270,7 @@
   height: 36px;
   border-radius: 9999px;
   background: var(--cherry-fruit-mid);
+  color: #fff;
   font-weight: 600;
 }
 
@@ -1324,7 +1343,7 @@
   color: var(--cherry-ink);
 }
 .cherry-hit--on {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--cherry-hit-on);
 }
 .cherry-hit-kind {
   display: grid;
@@ -1337,6 +1356,62 @@
   font-size: 13px;
   font-weight: 700;
   color: var(--cherry-label);
+}
+
+
+/* ---------- Daylight (R2.4 part 3): cherryOS follows the site theme ---------- */
+/* The phone's hardware (frame, Dynamic Island) stays dark. The wallpaper turns to a blush sky with
+   the same cherries; glass gets lighter with dark ink; the apps are a phone's light mode. Text
+   pairs keep AA (labels #6c6c70 on white 5.1:1, on #f2f2f7 4.7:1). */
+:root[data-theme="light"] .cherry-tokens {
+  --cherry-ink: #1d0b10;
+  --cherry-ink-soft: rgba(29, 11, 16, 0.78);
+  --cherry-ink-faint: rgba(29, 11, 16, 0.45);
+  --cherry-sky-hi: #f6a9b8;
+  --cherry-sky-mid: #f8d9de;
+  --cherry-sky-lo: #fdf3f1;
+  --cherry-glass-fill: rgba(255, 255, 255, 0.5);
+  --cherry-glass-dark: rgba(0, 0, 0, 0.05);
+  --cherry-glass-top: rgba(255, 255, 255, 0.95);
+  --cherry-glass-bottom: rgba(255, 255, 255, 0.35);
+  --cherry-glass-edge: rgba(0, 0, 0, 0.08);
+  --cherry-app-bg: #f2f2f7;
+  --cherry-group: #ffffff;
+  --cherry-sep: #e5e5ea;
+  --cherry-sep-strong: #d1d1d6;
+  --cherry-label: #6c6c70;
+  --cherry-bubble: #e9e9eb;
+  --cherry-focus: #1d0b10;
+  --cherry-poster-top: #bfe7dc;
+  --cherry-poster-mid: #e6f4f0;
+  --cherry-name-hi: #1f8f7a;
+  --cherry-name-lo: #0d5246;
+  --cherry-tab-on: rgba(0, 0, 0, 0.08);
+  --cherry-hit-on: rgba(0, 0, 0, 0.06);
+  --cherry-label-shadow: none;
+  --cherry-kbd-bg: #d1d3d9;
+  --cherry-key: #ffffff;
+  --cherry-key-fn: #adb2bb;
+  --cherry-key-down: #c3c7cf;
+  --cherry-search-bg: rgba(253, 243, 241, 0.72);
+  --cherry-map-land: #e9eee7;
+  --cherry-map-water: #9fcde3;
+  --cherry-map-road: #d4a24a;
+  --cherry-map-street: rgba(0, 0, 0, 0.1);
+}
+:root[data-theme="light"] .cherry-backdrop,
+:root[data-theme="light"] .cherry-stage-scrim {
+  background: color-mix(in srgb, var(--color-bg-base) 55%, transparent);
+}
+:root[data-theme="light"] .cherry-press::after {
+  background: #000;
+}
+:root[data-theme="light"] .cherry-lock-time {
+  text-shadow: none;
+}
+:root[data-theme="light"] .cherry-seg[aria-pressed="true"] {
+  background: var(--cherry-ink);
+  color: var(--cherry-app-bg);
 }
 
 /* ---------- On a real phone: full screen, the phone's own status bar and home bar ---------- */

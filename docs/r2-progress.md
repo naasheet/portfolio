@@ -959,3 +959,76 @@ Frames: `R2.4_cherryOS_02` (Messages start / typing / sent, Photos) and `_03` (o
   drawn keyboard's look; Messages on a real phone (the keyboard pushing the composer up, iOS and
   Android).
 - Your photos for Photos (`profile.photos` with `taken` and `collection`), and Settings' jokes.
+
+---
+
+## R2.4 cherryOS (phone) — part 3 of 3: Daylight, reduced motion, frame check (2026-12-05) · **R2.4 done**
+
+### Decisions (Nasheet: "go")
+- **Daylight:** the wallpaper turns to a blush sky with the same cherries; glass gets lighter with
+  dark ink; the apps are a phone's light mode (#f2f2f7 grouped lists, white groups, grey bubbles
+  for mine, blue for yours, a light drawn keyboard and Search). The phone's hardware (frame, Dynamic
+  Island) stays dark, and the photo viewer stays black (photos are viewed on black in both themes).
+- **004 migration:** not confirmed as run yet (still [manual]).
+
+### Done
+- **Light theme** (`cherryos.css`): `:root[data-theme="light"] .cherry-tokens` overrides cherryOS's
+  own tokens, as tictacOS does, so the stage's still phone and the live one change together. New
+  tokens for the pieces that were fixed colours (`--cherry-on-blue`, `--cherry-tab-on`,
+  `--cherry-hit-on`, `--cherry-label-shadow`); text on blue and on today's date is white in both.
+  Labels #6c6c70 on white 5.1:1, on #f2f2f7 4.7:1 (AA).
+- **In hand, light:** the backdrop and the stage's scrim are `bg/base` at 55% (blurred) instead of a
+  grey wash (`.cherry-backdrop`, `.cherry-stage-scrim`), and the side hints use the site's
+  `text-primary` / `text-secondary` in both themes (they were the island's light tokens, low
+  contrast on Daylight).
+- **Reduced motion:** the lock screen was skipped when the phone was opened from the desk
+  (`navigate()` only flags a desk open when a move plays). CherryOS now also asks `cameFromHome()`
+  for the route's own path (`usePathname()`: `window.location` can still be the old URL in a layout
+  effect). Checked: lock, the message already in, ↑ unlocks, bubbles `animation: none`, the app
+  layer `transform: none`, the typing dots still.
+- **Focus:** an app's scroller and the app layer take focus when it opens (so the arrows scroll);
+  they no longer draw a ring around the whole screen (found in the frame check: two white lines in
+  Messages). Controls keep theirs.
+
+### Frame check (Done when: "the CherryOS board's screens and the desktop in-hand frame match")
+Screenshots at 1440 (in hand) and 390 (full screen), dark and light, production build.
+- **Picking up the phone, frame 2 "In hand · 700 ms+"** ✓: the phone at 86% of the view's height
+  over the blurred desk, the lock screen, the message slid in, "My phone. Have a look around."
+  left and the four keys right. Timings as the strip: 0–700 lift and fly, 400–700 blur, 700 wake,
+  900 message, swipe to Home.
+- **Lock screen** ✓: date, the big Rounded clock over the cherries, three widgets, the message,
+  torch and camera. Differs on purpose: the first widget is the time zone ("IST · Indore"), not
+  "18°" (no made-up weather).
+- **Home** ✓: my card widget, the 12 apps in the board's order, Search, the glass dock (About me,
+  Messages, Photos, Smokify). The title line is `profile.title` ("Full-stack and AI developer"),
+  not the board's placeholder; the icons are drawn for the site (Photos is a four-tile mosaic, not
+  a petal flower; Calendar is dark).
+- **About me — My Card** ✓: poster with the name over the photo arch ("[Your photo]" until the
+  photo exists), ‹ Contacts and Share, the four actions, the fields. Real content in place of the
+  board's placeholders; extra groups (notes, off the screen, into, links) carry the rest of About.
+- **Photos** ✓: large title and count line, the grid, Years / Months / Days / All, the glass tab
+  bar with search. Differs: "Select" isn't there (no selection actions); placeholders until your
+  photos (TODO(content)).
+- **Messages — start / typing / sent** ✓: the header with the avatar and "Nasheet ›", my two
+  bubbles, the three replies, blue answers, the drawn keyboard with send while typing,
+  "Delivered", the auto-reply. Differs: the start field's placeholder says "Pick one above first"
+  until a topic is picked (the board shows "cherryMessage"), and "Send another" after sending.
+- **Back home** ✓: Home again after the indicator; Esc or a click outside puts the phone down.
+- **On a real phone — Home, My Card, Messages** ✓: full screen, no status or home bar, "Back to
+  the desk" in place of Search, the phone's own keyboard.
+- **Motion and feel** ✓: unlock rubber band past 40%, icons fly in (380 ms), apps grow from their
+  icon (420 ms; the corners don't morph 14 → 56 px, transform-only rule), liquid glass blur 24 +
+  saturate 1.8 with the two edges, presses to 96%, bubbles on a 260 ms spring, typing dots 1.2 s,
+  SF Pro Text / Display and Rounded for the clock, original marks and icons only.
+- **Daylight** (no board frame; the proposal): every screen above in light reads cleanly.
+
+### Checked
+- In a separate worktree (own `npm ci`): `typecheck`, `lint`, `test` (189), `build`; the browser run
+  above with no console errors or failed requests.
+
+### [manual] for Nasheet
+- Daylight by eye (my proposal: blush wallpaper, light apps), especially the lock screen's message
+  over the cherries and Home's labels.
+- Reduced motion on your machine (Windows: Settings › Accessibility › Visual effects › Animation
+  effects off): pick up the phone, unlock, open apps.
+- Run 004 and send one Hiring message.
