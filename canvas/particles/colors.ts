@@ -13,6 +13,10 @@ export type CanvasColors = {
   b: Color;
   /** bg/base: the canvas is opaque and clears to it every frame (scene.background). */
   bg: Color;
+  /** Daylight's desk (R2.9): graphite ink, the camera's red, the ivy's green (`uInk`, `uRed`, `uGreen`). */
+  ink: Color;
+  red: Color;
+  green: Color;
   /**
    * `uTheme`: 0 dark, 1 light. One blend for both (ONE / ONE_MINUS_SRC_ALPHA, premultiplied):
    * alpha = a x uTheme, so dark adds light and light paints over, and the tween has no pop.
@@ -31,6 +35,9 @@ export function readCanvasColors(): CanvasColors {
     a: readColor(style, "--color-canvas-particle-a", "white"),
     b: readColor(style, "--color-canvas-particle-b", "white"),
     bg: readColor(style, "--color-bg-base", "black"),
+    ink: readColor(style, "--color-canvas-ink", "black"),
+    red: readColor(style, "--color-canvas-red", "red"),
+    green: readColor(style, "--color-canvas-green", "green"),
     theme: getTheme() === "light" ? 1 : 0,
   };
 }

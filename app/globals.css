@@ -57,6 +57,13 @@
   --color-accent-secondary: #ffc56b;
   --color-canvas-particle-a: #2ec0a0;
   --color-canvas-particle-b: #ffc56b;
+  /*
+   * Daylight's desk (R2.9 part 2): graphite ink, the camera's red and the ivy's green. The shader
+   * only uses them as the theme turns light; the same in both themes.
+   */
+  --color-canvas-ink: #161b1a;
+  --color-canvas-red: #c43c3c;
+  --color-canvas-green: #3f8a4f;
   --color-status-success: #2ec0a0;
   --color-status-danger: #ff6b5e;
   --color-overlay-scrim: #000000;
@@ -143,6 +150,8 @@
   --glass-highlight: rgba(255, 255, 255, 0.07);
   /* A card at rest: none on OLED (hairlines do it); Daylight's soft two-layer shadow. */
   --rest-shadow: 0 0 #0000;
+  /* Daylight's window light (R2.9): a warm glow from the top left; off on OLED. */
+  --daylight-glow: rgb(255 214 160 / 0.42);
   --lift-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.5);
   /* Overlays board: 0 24 64 at 45% black. */
   --overlay-shadow: 0 24px 64px rgb(0 0 0 / 0.45);
@@ -1533,5 +1542,32 @@ html[data-device] [data-room-overlay] {
 @media (scripting: none) {
   [data-page-fallback] {
     display: block;
+  }
+}
+
+/*
+ * Daylight's window light (R2.9, Theme v2 board: "a faint warm window light from the top left,
+ * where the curtain is in the photo"): one fixed layer over the canvas, under the page. Light
+ * theme only; it fades with the theme switch. Opacity only.
+ */
+.daylight {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-index-canvas);
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    120% 90% at 0% 0%,
+    var(--daylight-glow) 0%,
+    transparent 60%
+  );
+  transition: opacity var(--duration-slow) var(--ease-out);
+}
+:root[data-theme="light"] .daylight {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .daylight {
+    transition: none;
   }
 }

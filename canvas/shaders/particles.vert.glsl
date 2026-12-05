@@ -50,6 +50,11 @@ uniform float uBulb;             // 0 -> 1, times uLamp
 uniform float uDeviceObj;
 uniform float uDolly;
 uniform float uLift;
+// R2.9 Daylight: the desk drawn in graphite ink, colour only where it means something.
+uniform vec3 uInk;               // canvas/ink: graphite
+uniform vec3 uRed;               // the camera
+uniform vec3 uGreen;             // the ivy
+uniform float uCamera;           // the camera's object id
 
 attribute vec3 aFrom;
 attribute vec3 aTo;
@@ -108,7 +113,8 @@ void main() {
   // Objects a little bigger and brighter than other shapes (R2.1: the desk must read clearly).
   if (kind == 0) { roomSize = 1.15; roomAlpha = 1.3; }
   else if (kind == 1) { roomSize = 1.05; roomAlpha = 1.3 * step(aRoom.w, uType + 0.001); }
-  else if (kind == 3) { roomAlpha = 0.3; roomSize = 0.55; }
+  // Dust: 60% of its old strength on OLED (R2.9: the black stays black around the desk).
+  else if (kind == 3) { roomAlpha = mix(0.18, 0.3, uTheme); roomSize = 0.55; }
   else if (kind == 4) { roomAlpha = 0.7; roomSize = 0.65; }
   else if (kind == 5) { roomAlpha = 0.85 * lamp; roomSize = 0.75; }
   else if (kind == 6) { roomAlpha = 0.12 * lamp; roomSize = 0.7; }
@@ -119,6 +125,22 @@ void main() {
     float warm = uPool.w > 0.0 ? exp(-dot(pd, pd) / (uPool.w * uPool.w)) : 0.0;
     roomColor = mix(roomColor, uColorB, warm * lamp * 0.7);
   }
+  // Daylight (R2.9, Theme v2 board): graphite ink at about 60% with a 10% accent sprinkle; the
+  // camera red, the ivy green. Drawn faces (posters, the laptop's screen) keep their accent and
+  // amber. No lamp pool or glow (uLamp is 0 in light). Weighed by uTheme, so the theme tween
+  // slides between the two looks.
+  if (kind == 0 || kind == 3 || kind == 4 || kind == 7) {
+    vec3 ink = uInk;
+    if (kind == 0) {
+      if (abs(aRoom.x - uCamera) < 0.5) ink = uRed;
+      else if (abs(aRoom.x - uPlant) < 0.5) ink = uGreen;
+      else if (aRandom.z > 0.9) ink = uColorA;
+    }
+    roomColor = mix(roomColor, ink, uTheme);
+    // The ink at about 60%: objects lose their extra strength, the ambience stays soft.
+    if (kind == 0) roomAlpha = mix(roomAlpha, 0.75, uTheme);
+  }
+
   // Objects that aren't on the phone desk (keyboard, mouse) become desk dust there.
   float toDust = kind == 0 && aRoom.w > 0.5 ? uPhone : 0.0;
   roomColor = mix(roomColor, color, toDust);
@@ -127,10 +149,12 @@ void main() {
 
   // Hover / focus (R.4, R2.1 Home v3 board): the hot object brightens (colour 1.35x, a little
   // more alpha); other objects dim to 35%, the ambience to 70%. Nothing moves or grows (R2.1,
-  // Nasheet: the desk stays static).
+  // Nasheet: the desk stays static). Daylight (R2.9): it gets darker and sharper instead of
+  // glowing (colour 0.6x, smaller points).
   if (aRoom.x > -0.5) {
     float hot = uHot[int(floor(aRoom.x + 0.5))];
-    roomColor *= 1.0 + 0.35 * hot;
+    roomColor *= 1.0 + mix(0.35, -0.4, uTheme) * hot;
+    roomSize *= 1.0 - 0.12 * uTheme * hot;
     // 0.27 of the objects' 1.3 alpha: the board's 35%.
     roomAlpha = (roomAlpha + 0.3 * hot) * mix(1.0, 0.27, uAnyHot * (1.0 - hot));
   } else {
@@ -172,12 +196,25 @@ void main() {
   pos += vec3(sin(phase), cos(phase * 1.3), sin(phase * 0.7)) * 0.008 * uSpread * moving;
 
 #ifdef REFLECT
-  // Reflection pass (R.3, Home only): the same points flipped about the desk, faint, fading with
-  // height. Only the objects and their drawn faces reflect (the desk's own dust doesn't).
+  // The second pass (Home only, same geometry). OLED (R.3): the desk's reflection, the points
+  // flipped about the desk, faint, fading with height; objects and their drawn faces only.
+  // Daylight (R2.9): soft contact shadows instead, the points laid on the desk and thrown right
+  // and back by their height (the window light comes from the top left, in front), in ink,
+  // darkest where an object meets the desk. Objects only (not the faces on the wall).
   float above = max(pos.y - uDeskY, 0.0);
-  pos.y = uDeskY - (pos.y - uDeskY);
+  vec3 mirrored = vec3(pos.x, uDeskY - (pos.y - uDeskY), pos.z);
+  vec3 shadow = vec3(pos.x + above * 0.28, uDeskY + 0.002, pos.z - above * 0.38);
+  pos = mix(mirrored, shadow, uTheme);
   float reflective = kind <= 1 ? 1.0 : 0.0;
-  alphaScale *= 0.16 * exp(-above * 1.8) * reflective * isRoom;
+  float casts = kind == 0 ? 1.0 : 0.0;
+  alphaScale *= isRoom * mix(
+    0.16 * exp(-above * 1.8) * reflective,
+    // Contact shadows only: nothing high up (the lamp's head, the phone's top) throws a streak.
+    0.22 * exp(-above * 2.6) * smoothstep(0.7, 0.3, above) * casts,
+    uTheme
+  );
+  sizeScale *= mix(1.0, 1.9, uTheme);
+  vColor = mix(vColor, uInk, uTheme);
 #endif
 
   // Pointer (3.4), in world space so the scroll rotation doesn't skew it. The pointer is a ray

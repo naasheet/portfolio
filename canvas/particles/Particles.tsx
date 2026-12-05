@@ -64,6 +64,8 @@ const ROOM_TILT = {
 };
 /** The plant (R.5): its index, whose box anchors the leaf that grows when it's watered. */
 const PLANT = roomObjects.findIndex((o) => o.id === "plant");
+/** R2.9: the camera's points are red in Daylight. */
+const CAMERA = roomObjects.findIndex((o) => o.id === "camera");
 
 /** The room sits low in the view, under Home's intro (shape units). */
 const ROOM_LIFT = { desktop: 0.2, phone: 0.06 };
@@ -167,6 +169,11 @@ export function Particles({
           uLeaf: { value: 0 },
           uLeafAxis: { value: new Vector4() },
           uPlant: { value: PLANT },
+          // Daylight (R2.9): fixed colours (the same in both themes; the shader weighs them by uTheme).
+          uInk: { value: colors.ink },
+          uRed: { value: colors.red },
+          uGreen: { value: colors.green },
+          uCamera: { value: CAMERA },
           uType: { value: 1 },
           uBulb: { value: 1 },
           uDeviceObj: { value: -1 },

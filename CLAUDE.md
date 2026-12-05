@@ -368,7 +368,7 @@ every text token at 4.5:1 on `bg/base`, `surface/raised` and `surface/solid` in 
   `uBass`, `uMid`, `uHigh`, `uPulse`, `uColorA`, `uColorB`, `uTheme`. Added since: `uPointerVelocity`,
   `uRipples` (3.4), `uDriftTime`, `uSpread`, `uFade` (3.5), `uRoom`, `uPhone`, `uLamp`, `uDeskY`,
   `uPool`, `uSteam` (R.3), `uHot[9]`, `uAnyHot`, `uFocus`, `uBurst` (R.4), `uLeaf`, `uLeafAxis`,
-  `uPlant` (R.5), `uType`, `uBulb` (R.6), `uExplode` (6.5), plus `uPixelRatio` and
+  `uPlant` (R.5), `uType`, `uBulb` (R.6), `uExplode` (6.5), `uInk`, `uRed`, `uGreen`, `uCamera` (R2.9), plus `uPixelRatio` and
   `uSize`. Attributes since: `aRoom` (R.3).
 - **Desk model (R2.1, built):** Home's shape comes from `public/models/desk.glb` (13 nodes, the
   ids 0–12 in `content/room.ts` order; `uHot[13]`). The laptop screen, the phone's lock screen and
@@ -380,6 +380,10 @@ every text token at 4.5:1 on `bg/base`, `surface/raised` and `surface/solid` in 
   extra in `aRoom.yzw`), and the warm light is computed in the shader from each point's distance to
   `uPool` instead of a baked `aWarm`, because the phone layout moves the points. `uHot` is an array
   of nine per-object highlights.
+- **Daylight (R2.9):** the desk in graphite ink (objects ~60%, a 10% accent sprinkle), the camera red, the
+  ivy green, posters and screens in accent / amber, no lamp pool; hover darkens instead of glowing; the
+  REFLECT pass draws contact shadows (right and back) instead of reflections; `.daylight` adds the
+  window light. All weighed by `uTheme`. OLED: dust at 60% (alpha 0.18).
 - **One premultiplied blend for both themes:** `ONE` / `ONE_MINUS_SRC_ALPHA`; the fragment shader
   writes `rgb × a` and alpha `a × uTheme`. `uFade` (0–1) pulls the particles toward the background.
 - **Quality tiers:** 100k / 60k / 30k points (R2.1), by draw range only.
@@ -644,8 +648,10 @@ part 3 (light theme, reduced motion, frame check). **R2.4 is done** (part 3, 202
 wallpaper, light apps; the phone's hardware and the photo viewer stay dark), the reduced-motion lock fix,
 and the frame check. **R2.9 part 1 of 2 is done** (2026-12-05, taken ahead of R2.5): Theme v2 tokens
 (§8's table; new `surface-raised`, `border-strong`, `island-amber`, `--rest-shadow`), the contrast test, the
-always-dark scope for Tony / JoyStation / Smokify. Part 2: the Daylight canvas (graphite ink, contact
-shadows, the window light). Then R2.5 (Smokify). Per-chunk notes: `docs/r2-progress.md`. First-load JS on `/`: 216.8 KB after R2.3
+always-dark scope for Tony / JoyStation / Smokify. **R2.9 is done** (part 2): the Daylight desk (graphite
+ink `canvas-ink`, a 10% accent sprinkle, the camera `canvas-red`, the ivy `canvas-green`; hover darker and
+sharper), contact shadows from the REFLECT pass in Daylight (OLED keeps reflections), OLED dust at 60%, the
+`.daylight` window light. Next in R2: R2.5 (Smokify). Per-chunk notes: `docs/r2-progress.md`. First-load JS on `/`: 216.8 KB after R2.3
 part 1 (214.7 after R2.1). **React 19 holds a Suspense reveal ~300 ms:** anything lazy that must start
 with a canvas move is loaded by hand and rendered directly (CameraSlot), not with next/dynamic. **No CSS Modules here:** the Turbopack rule makes every `*.css`
 global; device styles are prefixed global files (`tictacos/tictacos.css`, `cherryos/cherryos.css`).

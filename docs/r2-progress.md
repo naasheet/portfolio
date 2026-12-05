@@ -1080,3 +1080,52 @@ Taken ahead of R2.5 (Nasheet: "do r2.9 for now"). Frames: `R2.9_theme_01`–`06`
 ### [manual] for Nasheet
 - Both themes by eye across the site; the Daylight cards' resting shadow; whether the 9% hairlines
   are enough on your OLED screen.
+
+---
+
+## R2.9 Theme v2 — part 2 of 2: the Daylight canvas, OLED dust, frame check (2026-12-05) · **R2.9 done**
+
+### Done
+- **Daylight desk** (`particles.vert.glsl`, weighed by `uTheme` so the theme tween slides between the
+  looks): objects, dust, the front edge and motes in graphite ink (`--color-canvas-ink` #161B1A) with
+  a 10% accent sprinkle (`aRandom.z > 0.9`); the camera red (`--color-canvas-red`), the ivy green
+  (`--color-canvas-green`); posters and the laptop screen keep their accent / amber faces. Objects
+  drop to the ink's ~60% strength (alpha 0.75, then the fragment's soft disc). No lamp pool or glow
+  (uLamp is already 0 in light). New uniforms `uInk`, `uRed`, `uGreen`, `uCamera`, read in
+  `colors.ts` from the new canvas tokens.
+- **Hover in Daylight:** the hot object darkens (colour 0.6×) and its points shrink 12% (sharper)
+  instead of brightening; the rest still dims to 35%.
+- **Contact shadows:** the reflection pass (`REFLECT`) lays the objects' points on the desk plane in
+  Daylight, thrown right (0.28 × height) and back (0.38 × height), in ink, 1.9× larger and soft,
+  darkest at the base and gone above 0.7 units (a first try threw long streaks from the lamp's head
+  and the phone; tightened). OLED keeps the reflection. Still the same second draw call.
+- **OLED dust at 60%:** the desk dust's alpha 0.3 → 0.18 on OLED (Daylight keeps 0.3).
+- **`.daylight`:** a fixed layer over the canvas, under the page: a warm radial from the top left
+  (`--daylight-glow`), opacity 0 → 1 with the light theme (400 ms; none under reduced motion).
+
+### Frame check (Theme v2 board)
+- **Daylight — the light theme, redone** ✓: paper page, the desk in graphite with soft contact
+  shadows, colour only on the posters, the camera, the ivy and the laptop screen, the window light
+  top left, white chrome, the island black.
+- **OLED dark** ✓: true black, the teal desk with its reflections, the lamp's warm pool the only big
+  colour, quieter dust.
+- **Hover, both themes** ✓: OLED glows and dims the rest to 35%; Daylight darkens the laptop and
+  dims the rest, with the glass card (white in Daylight).
+- **Tokens / Surfaces / Every component / Device interfaces / Rules** ✓ (part 1; tictacOS and cherryOS
+  follow the theme, Tony / JoyStation / Smokify dark in both, the island black everywhere).
+- **Not built from the board's rules:** "Switching: the lamp storyboard (R2.7) plays" (R2.7's own
+  chunk; today the theme reveal from R.5 runs) and "Images get a 1 px inner edge" (not in the chunk
+  text; the chunk text wins).
+
+### Checked (separate worktree, own `npm ci`)
+- `typecheck`, `lint`, `test` (200), `build`; no console errors or failed requests.
+- Screenshots at 1440: Home OLED and Daylight, the laptop hovered in both.
+- **Frames on the Daylight desk** (100k points + the shadow pass): p50 6.1 / p95 6.2 / max 6.3 ms over
+  3 s (unchanged from OLED).
+
+### [manual] for Nasheet
+- The Daylight desk by eye: the ink's strength (`roomAlpha` 0.75 in the Daylight block), the
+  shadows' throw and softness (`shadow` and the 0.22 / 2.6 / 0.7 in the REFLECT block), the red and
+  green tokens, the window light (`--daylight-glow`); OLED's quieter dust (0.18).
+- 60 fps with Daylight on the low-end laptop and a phone (the shadow pass was the reflection pass, so
+  the cost should match OLED's).

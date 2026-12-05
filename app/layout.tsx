@@ -64,6 +64,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <MotionProvider>
           <ToasterLoader />
           <CanvasLoader />
+          {/* R2.9: Daylight's window light over the desk (globals.css .daylight; light theme only). */}
+          <div aria-hidden className="daylight" />
           <EntryGate />
           {/* Everything an open overlay makes inert (OverlayRoot sets inert on #app). */}
           <div id="app">
