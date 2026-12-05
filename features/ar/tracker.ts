@@ -3,7 +3,7 @@
  * detached <video> and, on the shared gsap ticker (one clock, CLAUDE.md §5.4), sends
  * features/ar/hand.worker.ts a frame at most 30 times a second: only when the video has data and
  * the previous frame's answer is back. Each frame is an ImageBitmap, transferred (no copy). The
- * answers go into `landmarks` (no React, no store); the measured rate into `landmarks.fps`.
+ * answers go into `landmarks` (no React; the store only for `ar.paused`, R2.8); the measured rate into `landmarks.fps`.
  *
  * 8.5:
  *   hidden tab   no frames are sent, and the rate isn't judged (a hidden window resets it).
@@ -17,6 +17,7 @@
  * components/ar/ARLayer.tsx starts it once the camera is live and stops it with the camera.
  */
 import { gsap } from "@/lib/motion/gsap";
+import { useStore } from "@/lib/store";
 import type { FromWorker, ToWorker } from "./hand.worker";
 import { landmarks, writeLandmarks } from "./landmarks";
 
@@ -289,6 +290,13 @@ export function startTracker(
 
   function tick() {
     if (stopped || !ready || busy || w.inFlight || document.hidden) return;
+    // R2.8: paused from the island's Hand card. The hand counts as lost; nothing is sent.
+    if (useStore.getState().ar.paused) {
+      if (landmarks.visible) writeLandmarks(null);
+      landmarks.fps = 0;
+      results.reset();
+      return;
+    }
     const now = performance.now();
     if (now - lastSent < MIN_GAP_MS) return;
     // HAVE_CURRENT_DATA, and a real size (a just-started camera reports 0 × 0).

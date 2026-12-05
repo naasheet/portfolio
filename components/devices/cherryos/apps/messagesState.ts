@@ -9,6 +9,7 @@
  * the visit. Each of my replies waits behind the typing dots (1.2 s, board). The pure pieces
  * (answer checks, error lines) are exported for the tests.
  */
+import { startSending } from "@/components/contact/islandSending";
 import { cherryCopy } from "@/content/cherryos";
 import { copy } from "@/content/copy";
 import {
@@ -24,7 +25,8 @@ const errors = copy.contact.sheet.errors;
 /** The typing dots before each reply (board: "1.2 s before each reply"). */
 export const TYPING_MS = 1200;
 
-export type Step = "topic" | "name" | "email" | "message" | "sending" | "sent" | "failed";
+export type Step =
+  "topic" | "name" | "email" | "message" | "sending" | "sent" | "failed";
 export type Bubble = {
   id: number;
   who: "me" | "you";
@@ -40,17 +42,28 @@ export type Conversation = {
   chips: Chips;
 };
 
-type Draft = { topic: ContactTopic; name: string; email: string; message: string };
+type Draft = {
+  topic: ContactTopic;
+  name: string;
+  email: string;
+  message: string;
+};
 
 /** The step after each answer, and what I ask then. */
-const NEXT: Record<"name" | "email" | "message", { step: Step; ask: string | null }> = {
+const NEXT: Record<
+  "name" | "email" | "message",
+  { step: Step; ask: string | null }
+> = {
   name: { step: "email", ask: m.askEmail },
   email: { step: "message", ask: m.askMessage },
   message: { step: "sending", ask: null },
 };
 
 /** The form's line for an error code on a field. */
-export function errorLine(field: "name" | "email" | "message", code: ContactErrorCode): string {
+export function errorLine(
+  field: "name" | "email" | "message",
+  code: ContactErrorCode,
+): string {
   switch (code) {
     case "required":
       return errors.required[field];
@@ -86,7 +99,12 @@ export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 // ---------------------------------------------------------------------------------------------
 
 let nextId = 1;
-const EMPTY: Conversation = { bubbles: [], step: "topic", typing: false, chips: null };
+const EMPTY: Conversation = {
+  bubbles: [],
+  step: "topic",
+  typing: false,
+  chips: null,
+};
 let state: Conversation = EMPTY;
 let draft: Draft = { topic: "hi", name: "", email: "", message: "" };
 let timer = 0;
@@ -96,7 +114,11 @@ function set(patch: Partial<Conversation>) {
   state = { ...state, ...patch };
   for (const l of listeners) l();
 }
-const push = (who: Bubble["who"], text: string, status?: Bubble["status"]): number => {
+const push = (
+  who: Bubble["who"],
+  text: string,
+  status?: Bubble["status"],
+): number => {
   const id = nextId++;
   set({ bubbles: [...state.bubbles, { id, who, text, status }] });
   return id;
@@ -151,7 +173,11 @@ export function pickTopic(topic: ContactTopic, label: string): void {
 /** A typed answer; false when there's nothing to answer yet (pick a topic first). */
 export function answer(text: string): boolean {
   const step = state.step;
-  if (state.typing || (step !== "name" && step !== "email" && step !== "message")) return false;
+  if (
+    state.typing ||
+    (step !== "name" && step !== "email" && step !== "message")
+  )
+    return false;
   if (!text.trim()) return false;
   const checked = checkAnswer(step, text);
   const id = push("you", text.trim());
@@ -172,9 +198,13 @@ async function send(bubbleId: number): Promise<void> {
   set({
     step: "sending",
     chips: null,
-    bubbles: state.bubbles.map((b) => (b.id === bubbleId ? { ...b, status: "sending" } : b)),
+    bubbles: state.bubbles.map((b) =>
+      b.id === bubbleId ? { ...b, status: "sending" } : b,
+    ),
   });
   let status: number | "offline" = 0;
+  // R2.8: the island shows it going, then "Delivered".
+  const sending = startSending({ text: draft.message, from: "phone" });
   try {
     const res = await fetch("/api/contact", {
       method: "POST",
@@ -186,14 +216,24 @@ async function send(bubbleId: number): Promise<void> {
   } catch {
     status = navigator.onLine === false ? "offline" : 0;
   }
+  sending.done(status === 200);
   if (status === 200) {
     set({
-      bubbles: state.bubbles.map((b) => (b.id === bubbleId ? { ...b, status: "delivered" } : b)),
+      bubbles: state.bubbles.map((b) =>
+        b.id === bubbleId ? { ...b, status: "delivered" } : b,
+      ),
     });
-    reply([m.sent(firstName(draft.name), draft.email)], { step: "sent", chips: "again" });
+    reply([m.sent(firstName(draft.name), draft.email)], {
+      step: "sent",
+      chips: "again",
+    });
     return;
   }
-  set({ bubbles: state.bubbles.map((b) => (b.id === bubbleId ? { ...b, status: undefined } : b)) });
+  set({
+    bubbles: state.bubbles.map((b) =>
+      b.id === bubbleId ? { ...b, status: undefined } : b,
+    ),
+  });
   reply([failLine(status)], { step: "failed", chips: "retry" });
 }
 

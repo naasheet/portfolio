@@ -1268,6 +1268,19 @@ html[data-gate="done"] .entry-gate {
 }
 
 /*
+ * The island's sending ring (R2.8): a quarter arc turning while a message goes (1–2 s). One of
+ * §8's allowed loops; it keeps turning under reduced motion, like the gate's spinner.
+ */
+.island-spin {
+  animation: island-spin 0.9s linear infinite;
+}
+@keyframes island-spin {
+  to {
+    transform: rotate(270deg);
+  }
+}
+
+/*
  * Page transitions (2.5, app/template.tsx). Enter: "from" (transparent, 12 px down, no
  * transition) → "in". Exit: data-leaving fades and lifts 12 px. 300 ms on the ease-out curve.
  * Reduced motion: an instant swap. At rest the wrapper has no transform, so it never becomes a

@@ -1,129 +1,110 @@
 "use client";
 
-import { Hand, Play, Pause, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Hand, Pause, Play } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { arCopy } from "@/content/ar";
+import { islandCopy } from "@/content/island";
 import { roomObjects } from "@/content/room";
+import { focusRing } from "@/components/ui/controlStyles";
+import { Ring, RING_C } from "@/components/nav/island/Ring";
 import { landmarks } from "@/features/ar/landmarks";
 import { PALM_HOLD_S, PALM_OPEN_S } from "@/features/ar/gestures";
-import { island } from "@/lib/island";
+import { openDevice } from "@/lib/devices";
+import { island, type ActivityView } from "@/lib/island";
 import { gsap } from "@/lib/motion/gsap";
+import { setHandMode } from "@/lib/shortcuts";
 import { useStore } from "@/lib/store";
+import { cn } from "@/lib/utils";
+import { HandSkeleton } from "./HandSkeleton";
 
 const t = arCopy.island;
+const h = islandCopy.hand;
 export const AR_ACTIVITY = "ar";
-/** While a palm hold runs, AR takes the pill even over music (the ring is where the eye is). */
-const HOLD_PRIORITY = -1;
+
+/** The AR activity's data: a palm hold in progress (8.4), or none. */
+type Hold = { kind: "open" | "music"; target: string | null };
+type HandData = { hold: Hold | null };
 
 /** Writes `text` into `el` only when it changed (no React state, no re-render). */
 const write = (el: HTMLElement | null, text: string) => {
   if (el && el.textContent !== text) el.textContent = text;
 };
 
-/** Leading slot, live: the teal camera dot (always on while the camera is) and the hand. */
-function ArLead() {
-  return (
-    <span className="flex items-center gap-2 text-island-text">
-      <span aria-hidden className="size-2 rounded-chip bg-island-accent" />
-      <Hand aria-hidden className="size-4" />
-    </span>
-  );
-}
-
-/** Trailing slot, live: "Tracking · right hand" or "No hand", and the detection rate. */
-function ArTrail() {
-  const status = useRef<HTMLSpanElement>(null);
-  const fps = useRef<HTMLSpanElement>(null);
+/** Runs `tick` on the gsap ticker while mounted (and again whenever `key` changes). */
+function useTicker(make: () => () => void, key: unknown = null) {
   useEffect(() => {
-    const tick = () => {
-      write(
-        status.current,
-        landmarks.visible ? t.tracking(landmarks.hand) : t.noHand,
-      );
-      write(fps.current, t.fps(landmarks.fps));
-    };
+    const tick = make();
     tick();
     gsap.ticker.add(tick);
     return () => gsap.ticker.remove(tick);
-  }, []);
+    // `make` is a fresh closure each render; `key` says when its inputs changed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+}
+
+/** The live status ("Tracking · right hand", "No hand", "Paused") and the rate, from the ticker. */
+function useLiveText() {
+  const status = useRef<HTMLSpanElement>(null);
+  const fps = useRef<HTMLSpanElement>(null);
+  useTicker(() => () => {
+    const paused = useStore.getState().ar.paused;
+    write(
+      status.current,
+      paused
+        ? h.paused
+        : landmarks.visible
+          ? t.tracking(landmarks.hand)
+          : t.noHand,
+    );
+    write(fps.current, t.fps(paused ? 0 : landmarks.fps));
+  });
+  return { status, fps };
+}
+
+/** Compact, live: the teal camera dot, the hand, "Hand mode" and the rate (board). */
+function LiveCompact() {
+  const { fps } = useLiveText();
   return (
-    <span className="flex items-center gap-2 whitespace-nowrap">
-      <span ref={status} className="text-footnote text-island-text-secondary" />
+    <span className="flex items-center gap-2.5 pl-2.5 whitespace-nowrap">
+      <span aria-hidden className="size-2 rounded-chip bg-island-accent" />
+      <Hand aria-hidden className="size-4 text-island-accent" />
+      <span className="text-footnote font-semibold text-island-text lg:text-subhead">
+        {t.label}
+      </span>
       <span
         ref={fps}
-        className="text-caption-1 font-mono text-island-accent tabular-nums"
+        className="text-caption-1 font-mono text-island-text-secondary tabular-nums"
       />
     </span>
   );
 }
 
-const RING_R = 9;
-const RING_C = 2 * Math.PI * RING_R;
-
-/** Leading slot, palm hold: an amber ring filling around the action's icon. */
-function HoldLead({ kind }: { kind: "open" | "music" }) {
+/** Compact, palm hold (8.4): an amber ring filling around the action's icon, the line, the time. */
+function HoldCompact({ hold }: { hold: Hold }) {
   const ring = useRef<SVGCircleElement>(null);
+  const left = useRef<HTMLSpanElement>(null);
   const playing = useStore((s) => s.audio.playing);
-  useEffect(() => {
-    const tick = () => {
+  const duration = hold.kind === "open" ? PALM_OPEN_S : PALM_HOLD_S;
+  useTicker(
+    () => () => {
       const palm = useStore.getState().ar.hand.palm;
       ring.current?.setAttribute(
         "stroke-dashoffset",
         String(RING_C * (1 - palm)),
       );
-    };
-    tick();
-    gsap.ticker.add(tick);
-    return () => gsap.ticker.remove(tick);
-  }, []);
-  const Icon = kind === "open" ? ArrowUpRight : playing ? Pause : Play;
-  return (
-    <span className="relative flex size-6 items-center justify-center text-island-amber">
-      <svg
-        aria-hidden
-        viewBox="0 0 24 24"
-        className="absolute inset-0 -rotate-90"
-      >
-        <circle
-          cx={12}
-          cy={12}
-          r={RING_R}
-          fill="none"
-          strokeWidth={2}
-          className="stroke-island-border"
-        />
-        <circle
-          ref={ring}
-          cx={12}
-          cy={12}
-          r={RING_R}
-          fill="none"
-          strokeWidth={2}
-          strokeLinecap="round"
-          strokeDasharray={RING_C}
-          strokeDashoffset={RING_C}
-          className="stroke-current"
-        />
-      </svg>
-      <Icon aria-hidden className="size-2.5" />
-    </span>
-  );
-}
-
-/** Trailing slot, palm hold: "Hold to open Arcade" / "Hold to play music" and the time left. */
-function HoldTrail({ text, duration }: { text: string; duration: number }) {
-  const left = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    const tick = () => {
-      const palm = useStore.getState().ar.hand.palm;
       write(left.current, t.seconds(Math.max(0, (1 - palm) * duration)));
-    };
-    tick();
-    gsap.ticker.add(tick);
-    return () => gsap.ticker.remove(tick);
-  }, [duration]);
+    },
+    duration,
+  );
+  const name = roomObjects.find((o) => o.id === hold.target)?.label ?? "";
+  const text = hold.kind === "open" ? t.holdOpen(name) : t.holdMusic(playing);
+  const Icon = hold.kind === "open" ? ArrowUpRight : playing ? Pause : Play;
   return (
-    <span className="flex items-center gap-2 whitespace-nowrap">
+    <span className="flex items-center gap-2.5 pl-1.5 whitespace-nowrap">
+      <Ring ref={ring} value={0} className="text-island-amber">
+        <Icon aria-hidden className="size-2.5" />
+      </Ring>
       <span className="text-footnote font-semibold text-island-text">
         {text}
       </span>
@@ -135,58 +116,148 @@ function HoldTrail({ text, duration }: { text: string; duration: number }) {
   );
 }
 
+/** Expanded (board, "Hand mode · Tony"): a mini viewfinder, the status, Pause, Open Tony, Stop. */
+function HandCard() {
+  const router = useRouter();
+  const paused = useStore((s) => s.ar.paused);
+  const { status, fps } = useLiveText();
+  const button = cn(
+    "flex h-11 flex-1 cursor-pointer items-center justify-center rounded-chip text-subhead font-semibold transition-colors duration-150 ease-out active:scale-[0.97]",
+    focusRing,
+  );
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center gap-4">
+        <div className="relative flex h-20 w-28 shrink-0 items-center justify-center overflow-hidden rounded-[14px] bg-island-text/8">
+          <span className="absolute top-1.5 left-2 font-mono text-[9px] tracking-wider text-island-accent uppercase">
+            {h.viewfinder}
+          </span>
+          <HandSkeleton pose="palm" className="size-14 text-island-text" />
+        </div>
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <span className="flex items-center gap-2">
+            <span
+              aria-hidden
+              className={cn(
+                "size-2 rounded-chip",
+                paused ? "bg-island-amber" : "bg-island-accent",
+              )}
+            />
+            <span
+              ref={status}
+              className="truncate text-headline text-island-text"
+            />
+          </span>
+          <span
+            ref={fps}
+            className="text-caption-1 font-mono text-island-text-secondary tabular-nums"
+          />
+          <span className="text-caption-1 text-island-text-secondary">
+            {h.hint}
+          </span>
+        </div>
+      </div>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          data-cursor="orbit"
+          data-island-autofocus
+          aria-pressed={paused}
+          onClick={() => useStore.getState().ar.setPaused(!paused)}
+          className={cn(
+            button,
+            "bg-island-text/10 text-island-text hover:bg-island-text/15",
+          )}
+        >
+          {paused ? h.resume : h.pause}
+        </button>
+        <button
+          type="button"
+          data-cursor="orbit"
+          onClick={() => {
+            island.collapse();
+            openDevice(router, "camera");
+          }}
+          className={cn(
+            button,
+            "bg-island-text/10 text-island-text hover:bg-island-text/15",
+          )}
+        >
+          {h.openTony}
+        </button>
+        <button
+          type="button"
+          data-cursor="orbit"
+          onClick={() => setHandMode(false)}
+          className={cn(
+            button,
+            "bg-island-danger/15 text-island-danger hover:bg-island-danger/25",
+          )}
+        >
+          {h.stop}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function HandRow() {
+  const { status, fps } = useLiveText();
+  return (
+    <span className="flex w-full items-center gap-3">
+      <span className="flex size-8 items-center justify-center rounded-chip bg-island-text/8 text-island-accent">
+        <Hand aria-hidden className="size-4" />
+      </span>
+      <span className="flex min-w-0 flex-col leading-tight">
+        <span className="text-subhead font-semibold text-island-text">
+          {t.label}
+        </span>
+        <span className="text-caption-1 text-island-text-secondary">
+          <span ref={status} /> · <span ref={fps} className="tabular-nums" />
+        </span>
+      </span>
+      <span
+        aria-hidden
+        className="ml-auto size-2 rounded-chip bg-island-accent"
+      />
+    </span>
+  );
+}
+
+const handView: ActivityView<HandData> = {
+  Compact: ({ data }) =>
+    data.hold ? <HoldCompact hold={data.hold} /> : <LiveCompact />,
+  Minimal: () => (
+    <Ring className="size-7 text-island-accent">
+      <Hand aria-hidden className="size-3.5" />
+    </Ring>
+  ),
+  Row: () => <HandRow />,
+  Expanded: () => <HandCard />,
+  label: ({ hold }) => (hold ? t.label : h.label(landmarks.fps)),
+};
+
 /**
- * Hand mode in the island (8.4, Island board "AR · live" and "AR · palm hold"). Renders nothing;
- * while the camera is on it pushes the AR activity: the camera dot and hand leading, the tracking
- * status and rate trailing (written from the ticker, no re-renders). With music live, AR is the
- * split circle (music wins by kind). During a palm hold it is re-pushed ahead of music with the
- * filling ring and "Hold to open Arcade" / "Hold to play music". Mounted by ARLayer with the
- * camera; removes itself when it unmounts.
+ * Hand mode in the island (8.4; Island v2 views since R2.8). Renders nothing; while the camera is
+ * on it pushes the AR activity (rank 3: over music, under a game or a message sending). During a
+ * palm hold its compact view shows the filling ring and "Hold to open …" / "Hold to play music".
+ * Mounted by ARLayer with the camera; removes itself when it unmounts.
  */
 export function IslandAR() {
   useEffect(() => {
-    const live = () =>
+    const push = (hold: Hold | null) =>
       island.push({
         id: AR_ACTIVITY,
         kind: "ar",
-        label: t.label,
-        lead: <ArLead />,
-        trail: <ArTrail />,
+        data: { hold },
+        view: handView,
       });
 
-    const onHold = ([kind, target]: readonly [
-      "open" | "music" | null,
-      string | null,
-    ]) => {
-      if (!kind) {
-        live();
-        return;
-      }
-      const name = roomObjects.find((o) => o.id === target)?.label ?? "";
-      const text =
-        kind === "open"
-          ? t.holdOpen(name)
-          : t.holdMusic(useStore.getState().audio.playing);
-      island.push({
-        id: AR_ACTIVITY,
-        kind: "ar",
-        priority: HOLD_PRIORITY,
-        label: text,
-        lead: <HoldLead kind={kind} />,
-        trail: (
-          <HoldTrail
-            text={text}
-            duration={kind === "open" ? PALM_OPEN_S : PALM_HOLD_S}
-          />
-        ),
-      });
-    };
-
-    live();
+    push(null);
     // A derived, slow value: it changes only when a hold starts, retargets or ends.
     const off = useStore.subscribe(
       (s) => [s.ar.hand.holdKind, s.ar.hand.holdTarget] as const,
-      onHold,
+      ([kind, target]) => push(kind ? { kind, target } : null),
       { equalityFn: (a, b) => a[0] === b[0] && a[1] === b[1] },
     );
     return () => {

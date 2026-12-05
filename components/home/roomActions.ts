@@ -5,7 +5,6 @@
  * open the Now card in the island (the can), turn Hand mode on (the camera, until Tony), open
  * the Terminal (the keyboard, the drawer until tictacOS's Terminal, R2.3), or water the ivy.
  */
-import { createElement } from "react";
 import { copy } from "@/content/copy";
 import { roomObjects, type RoomObjectId } from "@/content/room";
 import { island, subscribeIsland, getIsland } from "@/lib/island";
@@ -14,7 +13,7 @@ import type { PushRouter } from "@/lib/motion/pageTransition";
 import { findSecret } from "@/lib/secrets";
 import { openTerminal, setHandMode, toggleTheme } from "@/lib/shortcuts";
 import { useStore } from "@/lib/store";
-import { NowCard } from "./NowCard";
+import { nowView } from "./islandNow";
 
 /** The lamp's bulb on screen, or null (no lamp in this layout). */
 function bulbOrigin() {
@@ -28,12 +27,7 @@ let nowWatch: (() => void) | null = null;
 
 /** The can: the Now card as the island's expanded shape; it leaves when the card closes. */
 export function openNow(): void {
-  island.push({
-    id: "now",
-    kind: "now",
-    label: copy.home.now.label,
-    expanded: createElement(NowCard),
-  });
+  island.push({ id: "now", kind: "now", data: null, view: nowView });
   island.expand("now");
   nowWatch?.();
   nowWatch = subscribeIsland(() => {

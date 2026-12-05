@@ -46,14 +46,14 @@ describe("setHandMode (8.1)", () => {
     stubWindow(true);
     setHandMode(true);
     expect(ar().explainerOpen).toBe(false);
-    expect(getIsland().alert?.text).toBe("Best on a laptop");
+    expect(getIsland().alerts.at(-1)?.text).toBe("Best on a laptop");
   });
   it("with no camera, says so", () => {
     stubWindow(false);
     useStore.getState().ar.setCamera("none");
     setHandMode(true);
     expect(ar().explainerOpen).toBe(false);
-    expect(getIsland().alert?.text).toBe("No camera here");
+    expect(getIsland().alerts.at(-1)?.text).toBe("No camera here");
   });
   it("Mouse turns Hand off and closes the explainer", () => {
     stubWindow(false);

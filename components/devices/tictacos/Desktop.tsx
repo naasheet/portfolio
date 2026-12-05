@@ -181,9 +181,10 @@ export function Desktop() {
         if (playing) announce();
       },
     );
-    let lastAlert = getIsland().alert?.id ?? null;
+    // Each queued alert once, as it reaches the head of the island's queue (R2.8).
+    let lastAlert = getIsland().alerts[0]?.id ?? null;
     const offIsland = subscribeIsland(() => {
-      const alert = getIsland().alert;
+      const alert = getIsland().alerts[0];
       if (!alert || alert.id === lastAlert) return;
       lastAlert = alert.id;
       notify({ app: "system", title: alert.text, body: alert.detail });

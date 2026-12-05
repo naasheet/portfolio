@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { TextField } from "@/components/ui/TextField";
 import { copy } from "@/content/copy";
+import { startSending } from "./islandSending";
 import { profile } from "@/content/profile";
 import {
   CONTACT_LIMITS,
@@ -17,7 +18,6 @@ import {
   type ContactField,
   type ContactTopic,
 } from "@/lib/contact/validate";
-import { island } from "@/lib/island";
 
 const t = copy.contact.sheet;
 
@@ -56,7 +56,7 @@ function errorText(
  * email, message (with a counter) and a hidden honeypot. Errors appear on blur and on submit,
  * from the same rules the server uses (lib/contact/validate.ts); server errors come back as JSON
  * and land on their field or above Send. On success the sheet closes, the form resets and the
- * island confirms ("Message sent · I'll reply within a day.").
+ * island shows it sending, then "Delivered · I'll reply within a day." (R2.8).
  */
 export function ContactSheet({
   open,
@@ -105,6 +105,9 @@ export function ContactSheet({
     }
 
     setStatus("sending");
+    // R2.8: the island shows it going, then "Delivered".
+    const sending = startSending({ text: values.message, from: "site" });
+    let delivered = false;
     try {
       const res = await fetch("/api/contact", {
         method: "POST",
@@ -121,12 +124,7 @@ export function ContactSheet({
         setErrors({});
         setTouched({});
         onClose();
-        island.alert({
-          icon: "check",
-          tone: "teal",
-          text: copy.contact.sent,
-          detail: copy.contact.success,
-        });
+        delivered = true;
         return;
       }
       if (data.error === "invalid" && data.errors) {
@@ -139,6 +137,7 @@ export function ContactSheet({
         navigator.onLine === false ? t.errors.offline : t.errors.failed,
       );
     } finally {
+      sending.done(delivered);
       setStatus("idle");
     }
   };

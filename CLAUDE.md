@@ -164,6 +164,9 @@ components/
                         # (Contact.tsx lives in contact/ with ContactSheet, 4.7)
   case-study/           # header, hero, contents, reading progress, prev / next (4.5); mdx/ = the MDX components
   cursor/  nav/  gate/  layer/  contact/
+                        # nav/island/: the island v2's stack and ring (R2.8); each activity's views live
+                        # with its feature (player/islandMusicView, ar/IslandAR, contact/islandSending,
+                        # home/islandNow, games/shared/islandGame)
   player/  chat/  terminal/  ar/  dev/
 lib/
   store.ts              # the Zustand store
@@ -174,7 +177,7 @@ lib/
   content/              # stats.ts: numbers derived from content/ (4.1)
   hooks/                # useReducedMotion, useMediaQuery, useFocusTrap, useCountUp …
   fs.ts                 # virtual filesystem built from content/
-  island.ts             # the nav island's activity / alert store (2.4)
+  island.ts             # the island's facade over the store's `island` slice (2.4; Island v2, R2.8)
   devices.ts            # R2.2: openDevice() / closeDevice() (route table: content/devices.ts)
   music.ts              # 5.1: startMusic() / getMusic(); loads lib/audio/engine.ts on demand
   terminal/             # 6.1: types.ts (output lines), session.ts (scrollback, prompt, cwd), history.ts
@@ -206,7 +209,8 @@ Put new code in the folder that owns it. Don't create new top-level folders with
    app, from the URL; only DeviceWatcher writes it), `room` (hot object; `view`, the
    canvas's projected object boxes, mutated in place), `ar` (enabled, status, explainer open and camera found (8.1), hand: x/y, dwell, scrolling, swipe, palm hold), `ui` (terminal open,
    chat open, chat streaming, sound enabled), `theme`, `particles` (6.5: the terminal's shape override and
-   explode count, read by the canvas).
+   explode count, read by the canvas), `island` (R2.8: live activities, the alert queue, the expanded
+   card; written only through `island.*` in `lib/island.ts`). `ar` also has `paused` (R2.8).
 3. **Fast values skip React.** Audio levels, hand position and scroll progress change every
    frame. Read them with `useStore.getState()` inside `useFrame` or the ticker, and keep them
    in refs. Never put them in `useState`, and never subscribe a component to them.
@@ -304,7 +308,8 @@ Put new code in the folder that owns it. Don't create new top-level folders with
   entry gate's loading spinner (2.2, only while the gate is up), cherryOS's typing dots (R2.4, only
   while a reply is coming, 1.2 s; still under reduced motion) and the gesture legend's tiny hand
   drawings (8.4, only while Hand mode shows the legend; transform only; still under reduced
-  motion) loop.
+  motion) and the island's sending ring (R2.8, only while a message goes, 1–2 s; still under
+  reduced motion) loop.
 - **Copy:** short, first person, a little funny. Labels say what happens. Every string lives
   in `content/copy.ts` or another `content/` file, never hardcoded in a component.
 - **UI chunks:** match the attached design PNG (exported from the Key Frames canvas or Figma). If none is attached, ask for it before building.
@@ -651,7 +656,13 @@ and the frame check. **R2.9 part 1 of 2 is done** (2026-12-05, taken ahead of R2
 always-dark scope for Tony / JoyStation / Smokify. **R2.9 is done** (part 2): the Daylight desk (graphite
 ink `canvas-ink`, a 10% accent sprinkle, the camera `canvas-red`, the ivy `canvas-green`; hover darker and
 sharper), contact shadows from the REFLECT pass in Daylight (OLED keeps reflections), OLED dust at 60%, the
-`.daylight` window light. Next in R2: R2.5 (Smokify). Per-chunk notes: `docs/r2-progress.md`. First-load JS on `/`: 216.8 KB after R2.3
+`.daylight` window light. **R2.8 part 1 of 3 is done** (2026-12-05, taken ahead of R2.5): Island v2's
+model (the store's `island` slice, ranking, 30 s pins, the alert queue with ×2 merges), the pill / circle /
+stack / alert / expanded shapes with their springs and content swaps, one focus stop with ← → and the
+stack, and views for music, Hand mode (with a real Pause), a game (`games/shared/islandGame.tsx`, /dev
+only until 9.x), sending (contact sheet, cherryOS, terminal) and the Now card; island words in
+`content/island.ts`. Next: R2.8 part 2 (goo, dimming, peek, hairline, shake, rolling digits, route
+context), then part 3 (inside devices). Then R2.5 (Smokify). Per-chunk notes: `docs/r2-progress.md`. First-load JS on `/`: 216.8 KB after R2.3
 part 1 (214.7 after R2.1). **React 19 holds a Suspense reveal ~300 ms:** anything lazy that must start
 with a canvas move is loaded by hand and rendered directly (CameraSlot), not with next/dynamic. **No CSS Modules here:** the Turbopack rule makes every `*.css`
 global; device styles are prefixed global files (`tictacos/tictacos.css`, `cherryos/cherryos.css`).

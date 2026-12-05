@@ -1,3 +1,4 @@
+import { m } from "framer-motion";
 import {
   Check,
   Hand,
@@ -5,12 +6,15 @@ import {
   Moon,
   MousePointer2,
   Music,
+  Send,
   Star,
   Sun,
+  Trophy,
   Volume2,
   VolumeX,
   type LucideIcon,
 } from "lucide-react";
+import { islandCopy } from "@/content/island";
 import { focusRing } from "@/components/ui/controlStyles";
 import { island, type AlertIcon, type IslandAlert } from "@/lib/island";
 import { cn } from "@/lib/utils";
@@ -26,48 +30,84 @@ const ICONS: Record<AlertIcon, LucideIcon> = {
   hand: Hand,
   star: Star,
   music: Music,
+  trophy: Trophy,
+  send: Send,
 };
 
-/** The alert shape's content: an icon in a tinted circle, the text, an optional short detail. */
-export function IslandAlertView({ alert }: { alert: IslandAlert }) {
+/**
+ * The alert shape's content (Island v2 board, 60 high): an icon in a tinted circle, the text and
+ * a detail under it, an optional amber figure ("+180"), ×n when the same alert came again, and
+ * dots for the alerts waiting behind it.
+ */
+export function IslandAlertView({
+  alert,
+  queued,
+}: {
+  alert: IslandAlert;
+  queued: number;
+}) {
   const Icon = ICONS[alert.icon];
-  // A long alert (8.1, AR board "Camera's shy?"): the detail is a sentence under the text.
-  if (alert.long) {
-    return (
-      <div className="flex h-full items-center gap-3 py-2 pr-5 pl-2">
-        <AlertIconBadge alert={alert} Icon={Icon} />
-        <span className="flex max-w-72 flex-col">
-          <span className="text-subhead font-semibold text-island-text">
-            {alert.text}
-          </span>
-          {alert.detail ? (
-            <span className="text-footnote text-island-text-secondary">
-              {alert.detail}
+  return (
+    <div
+      className={cn(
+        "flex h-full items-center gap-3 pr-5 pl-2.5",
+        alert.long && "py-2.5",
+      )}
+    >
+      <AlertIconBadge alert={alert} Icon={Icon} />
+      <span className={cn("flex flex-col", alert.long ? "max-w-72" : "")}>
+        <span className="flex items-center gap-1.5 text-subhead font-semibold whitespace-nowrap text-island-text">
+          {alert.text}
+          {alert.count > 1 ? (
+            <span className="text-caption-1 font-mono text-island-accent tabular-nums">
+              {islandCopy.times(alert.count)}
             </span>
           ) : null}
         </span>
-        {alert.action ? <AlertAction action={alert.action} /> : null}
-      </div>
-    );
-  }
-  return (
-    <div className="flex h-full items-center gap-3 pr-5 pl-2">
-      <AlertIconBadge alert={alert} Icon={Icon} />
-      <span className="text-subhead font-semibold whitespace-nowrap text-island-text">
-        {alert.text}
+        {alert.detail ? (
+          <span
+            className={cn(
+              "text-footnote text-island-text-secondary",
+              !alert.long && "whitespace-nowrap",
+            )}
+          >
+            {alert.detail}
+          </span>
+        ) : null}
       </span>
-      {alert.detail ? (
-        <span className="text-footnote whitespace-nowrap text-island-text-secondary">
-          {alert.detail}
+      {alert.trail ? (
+        <span className="ml-auto pl-4 text-subhead font-mono font-semibold text-island-amber tabular-nums">
+          {alert.trail}
         </span>
       ) : null}
+      {alert.action ? <AlertAction action={alert.action} /> : null}
+      {queued > 0 ? <QueueDots queued={queued} /> : null}
     </div>
+  );
+}
+
+/** The board's "Two alerts at once": a dash for this one, a dot per alert waiting. */
+function QueueDots({ queued }: { queued: number }) {
+  return (
+    <span
+      role="img"
+      aria-label={islandCopy.queued(queued)}
+      className={cn("flex items-center gap-1 pl-2")}
+    >
+      <span className="h-1 w-3 rounded-chip bg-island-text" />
+      {Array.from({ length: Math.min(queued, 3) }, (_, i) => (
+        <span
+          key={i}
+          className="size-1 rounded-chip bg-island-text-secondary/60"
+        />
+      ))}
+    </span>
   );
 }
 
 /**
  * 8.5: the alert's button (AR board, "Turn off"). Runs the action and closes the alert; the alert
- * waits while the pointer or focus is on it.
+ * waits while the pointer or focus is on it (the island holds it on hover already).
  */
 function AlertAction({
   action,
@@ -82,12 +122,10 @@ function AlertAction({
         action.onClick();
         island.dismissAlert();
       }}
-      onPointerEnter={() => island.holdAlert(true)}
-      onPointerLeave={() => island.holdAlert(false)}
       onFocus={() => island.holdAlert(true)}
       onBlur={() => island.holdAlert(false)}
       className={cn(
-        "flex h-8 shrink-0 cursor-pointer items-center rounded-chip bg-island-accent px-4 text-footnote font-semibold text-island-bg transition-opacity duration-150 ease-out hover:opacity-90 active:scale-[0.97]",
+        "ml-2 flex h-8 shrink-0 cursor-pointer items-center rounded-chip bg-island-accent px-4 text-footnote font-semibold text-island-bg transition-opacity duration-150 ease-out hover:opacity-90 active:scale-[0.97]",
         focusRing,
       )}
     >
@@ -96,7 +134,7 @@ function AlertAction({
   );
 }
 
-/** The icon in its tinted circle. */
+/** The icon in its tinted circle; it pops 0.8 → 1 with a 10% overshoot (board, "Alert in"). */
 function AlertIconBadge({
   alert,
   Icon,
@@ -105,18 +143,20 @@ function AlertIconBadge({
   Icon: LucideIcon;
 }) {
   return (
-    <span
+    <m.span
       aria-hidden
+      initial={{ scale: 0.8 }}
+      animate={{ scale: 1 }}
+      transition={{ type: "spring", stiffness: 500, damping: 18 }}
       className={cn(
-        "flex size-9 shrink-0 items-center justify-center rounded-chip [&_svg]:size-4",
+        "flex size-10 shrink-0 items-center justify-center rounded-chip [&_svg]:size-4.5",
         alert.tone === "teal" && "bg-island-accent/15 text-island-accent",
-        alert.tone === "amber" &&
-          "bg-island-amber/15 text-island-amber",
+        alert.tone === "amber" && "bg-island-amber/15 text-island-amber",
         alert.tone === "neutral" && "bg-island-text/10 text-island-text",
         alert.tone === "danger" && "bg-island-danger/15 text-island-danger",
       )}
     >
       <Icon />
-    </span>
+    </m.span>
   );
 }

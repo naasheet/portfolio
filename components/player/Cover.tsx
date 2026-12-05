@@ -14,7 +14,8 @@ export function Cover({
   size,
   className,
 }: {
-  size: 28 | 56;
+  /** 28 the pill, 32 the island's circle and stack (round), 56 the card. */
+  size: 28 | 32 | 56;
   className?: string;
 }) {
   const index = useStore((s) => s.audio.trackIndex);
@@ -30,7 +31,11 @@ export function Cover({
       sizes={`${size}px`}
       className={cn(
         "shrink-0",
-        size === 28 ? "size-7 rounded-key" : "size-14 rounded-control",
+        size === 28
+          ? "size-7 rounded-key"
+          : size === 32
+            ? "size-8 rounded-chip"
+            : "size-14 rounded-control",
         className,
       )}
     />

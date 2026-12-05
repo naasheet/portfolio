@@ -45,9 +45,8 @@ function Control({
 
 /**
  * The music player (5.2): the island's expanded music card (Island board, "Music · expanded"),
- * the only music player on the site. Art, title, "artist · track n of N", the bars, the
- * scrubber, and previous / play-pause / next, with the queue button on the right (5.3 opens the
- * track list from it). Renders on track and play-state changes only; time and levels go through
+ * the only music player on the site. Art, title, "artist · track n of N", the queue mark and the
+ * bars top right (Island v2 board, R2.8), the scrubber, and previous / play-pause / next. Renders on track and play-state changes only; time and levels go through
  * refs (Scrubber, Bars).
  */
 export function PlayerCard() {
@@ -72,7 +71,7 @@ export function PlayerCard() {
       <div className="flex items-center gap-3">
         <Cover size={56} />
         <div className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-headline text-island-text">
+          <span className="truncate text-title-3 font-semibold text-island-text">
             {track.title}
           </span>
           <span className="truncate text-footnote text-island-text-secondary">
@@ -82,12 +81,26 @@ export function PlayerCard() {
               : null}
           </span>
         </div>
-        <Bars className="text-island-accent" />
+        <div className="flex flex-col items-end gap-2 self-start">
+          {/*
+           * The board's Smokify mark (R2.8): opens the queue sheet (5.3, mounted by IslandMusic)
+           * until Smokify's own page exists (R2.5).
+           */}
+          <Control
+            aria-label={copy.player.queue}
+            aria-haspopup="dialog"
+            onClick={() => useStore.getState().ui.setQueueOpen(true)}
+            className="size-8 rounded-key bg-island-accent text-island-bg hover:opacity-90"
+          >
+            <ListMusic aria-hidden className={ICON_CLASS.sm} />
+          </Control>
+          <Bars className="text-island-accent" />
+        </div>
       </div>
 
       <Scrubber />
 
-      <div className="relative flex items-center justify-center gap-4 text-island-text">
+      <div className="flex items-center justify-center gap-8 text-island-text">
         <Control
           aria-label={copy.player.previous}
           onClick={() => void getMusic()?.prev()}
@@ -99,7 +112,7 @@ export function PlayerCard() {
           data-island-autofocus
           aria-label={playing ? copy.player.pause : copy.player.play}
           onClick={togglePlay}
-          className="size-11 bg-island-text text-island-bg"
+          className="size-11 hover:bg-island-text/10"
         >
           {playing ? (
             <Pause aria-hidden fill="currentColor" className={ICON_CLASS.md} />
@@ -117,15 +130,6 @@ export function PlayerCard() {
             fill="currentColor"
             className={ICON_CLASS.md}
           />
-        </Control>
-        {/* Opens the queue sheet (5.3), mounted by IslandMusic. */}
-        <Control
-          aria-label={copy.player.queue}
-          aria-haspopup="dialog"
-          onClick={() => useStore.getState().ui.setQueueOpen(true)}
-          className="absolute right-0 size-11 text-island-text-secondary hover:bg-island-text/10 hover:text-island-text"
-        >
-          <ListMusic aria-hidden className={ICON_CLASS.md} />
         </Control>
       </div>
     </div>

@@ -26,12 +26,12 @@ export function NavAutoHide() {
 
     const pinned = () => {
       const { ui } = useStore.getState();
-      const { alert, expandedId } = getIsland();
+      const { alerts, expandedId } = getIsland();
       return (
         ui.menuOpen ||
         ui.shortcutsOpen ||
         isScrollLocked() ||
-        alert !== null ||
+        alerts.length > 0 ||
         expandedId !== null ||
         nav.matches(":hover, [data-hand-hover], :focus-within")
       );
@@ -48,8 +48,8 @@ export function NavAutoHide() {
     const onFocusIn = () => nav.removeAttribute("data-hidden");
     // A card opened from the page (the About now-playing card, 5.5) or an alert must be seen.
     const offIsland = subscribeIsland(() => {
-      const { alert, expandedId } = getIsland();
-      if (alert !== null || expandedId !== null)
+      const { alerts, expandedId } = getIsland();
+      if (alerts.length > 0 || expandedId !== null)
         nav.removeAttribute("data-hidden");
     });
 

@@ -1129,3 +1129,84 @@ Taken ahead of R2.5 (Nasheet: "do r2.9 for now"). Frames: `R2.9_theme_01`–`06`
   green tokens, the window light (`--daylight-glow`); OLED's quieter dust (0.18).
 - 60 fps with Daylight on the low-end laptop and a phone (the shadow pass was the reflection pass, so
   the cost should match OLED's).
+
+---
+
+## R2.8 Island v2 — part 1 of 3: the model, the shapes, the behaviour (2026-12-05)
+
+Frames: `stuff/reference/r2/R2.8_island_01–07.png` (the prompt said `docs/frames/r2/`; they're in
+`stuff/reference/r2/`, as CLAUDE.md says).
+
+### Decisions (Nasheet: "go" on the plan's recommendations)
+- **Page links** open only from the **idle** island (hover / keyboard focus, desktop, as in 2.4). With
+  an activity live, the pill is the activity (the room peek "01 Home → …" shows on the idle island only).
+- **Hand card's Pause** is real: `ar.paused` (store) makes the tracker send no frames and count the hand
+  as lost; the camera stays on; cleared when Hand mode turns off.
+- **Music card:** the board's Smokify mark (top right) opens the **queue sheet** until `/music` exists
+  (R2.5); the old queue button bottom right is gone; play / pause is plain, like the board.
+- **The Now card (the can)** is a rank-5 context activity (expanded-only in practice; it leaves on close).
+- **Width / height / radius** animate through Framer `layout` (transforms with radius correction), so
+  §6's transform-and-opacity rule holds while it looks like the board.
+- **Hand mode: "pinch the pill"** isn't possible since the gesture rework (pinch = Back / Forward); the
+  0.8 s dwell is the click, so a dwell on the pill expands it. Not changed.
+- **Ducking music to 30 % while gaming** (board) is audio, left to the games (9.x).
+
+### Done
+- **Store:** an `island` slice in `lib/store.ts` (`activities[]`: id, kind, rank, startedAt,
+  pinnedUntil, data, view; `alerts[]`, the queue; `expandedId`). `lib/island.ts` is the only writer
+  (timers, merging, pins) and keeps `activities` in display order on every write: pinned (latest pin
+  first), then rank (game 1 › sending 2 › Hand mode 3 › music 4 › now / device 5), then newest.
+  `splitLive()` → primary (pill), secondary (circle), overflow (stack); `selectLive(list, now)` is the
+  pure version (tests). `island.pin(id)` (30 s; a click, a swap, ← →, a stack row, expanding),
+  `island.cycle(±1)` (a stable ring, so → then ← comes back), `island.update(id, data)`.
+- **Alerts:** queued (2.5 s each, 5 s when long / with an action), the same icon + text + detail merges
+  (×2, and restarts its time), hover holds it and leaving gives it the rest (at least 0.6 s), Esc
+  dismisses the showing one (`lib/shortcuts.ts`: chat › terminal › alert › card › device). They never
+  touch the activities, so the split comes back exactly as it was. New `trail` ("+180", amber), icons
+  `trophy` and `send`, queue dots, the icon pops 0.8 → 1.
+- **Views per activity** (`ActivityView`: Compact, Minimal, Expanded?, Row?, label), provided by the
+  feature so its code loads with it: `components/player/islandMusicView.tsx`, `components/ar/IslandAR.tsx`
+  (live / palm-hold compact, ring minimal, the Hand card: viewfinder tile, status, Pause, Open Tony,
+  Stop), `games/shared/islandGame.tsx` (`startGameActivity()`: tile, score, time ring; the card with
+  best / rank, Pause, Restart, Exit; used by /dev until 9.x), `components/contact/islandSending.tsx`
+  (`startSending()`: a turning ring, at least 0.9 s, then "Delivered · I'll reply within a day."; the
+  contact sheet, cherryOS Messages and the terminal's `contact` all use it), `components/home/islandNow.tsx`.
+- **Island.tsx (rewritten):** idle (unchanged) · nav · live pill (48, 42 on phones) + the circle (48 /
+  42; +n badge) · alert (60) · expanded (420 × r38; full width − 10 px on phones). Springs 380 / 28
+  (expand 300 / 24); content leaves in 120 ms (blur 4, scale .96), enters 60 ms later (blur 6 → 0, y 4
+  → 0); reduced motion: 150 ms fades, no blur. **One focus stop** (the pill's button stays mounted
+  while the primary changes, so focus stays): Enter expands, ← → switch, ↓ opens the stack, Esc closes.
+  The circle (tabIndex −1): click swaps, hover (150 ms) or long-press (500 ms) opens the stack.
+- **The stack** (`components/nav/island/IslandStack.tsx`): "Live · n", rows (40 ms stagger), ↑ ↓ / Enter.
+- `content/island.ts` holds the island's words (kept out of `copy.ts`, which every page loads).
+- `lib/__tests__/island.test.ts`: ranking, ties, pins and expiry, cycling, queue, merge, hold, Esc.
+
+### Checked (production build with the /dev flag, headless Chromium, 1440 and 390)
+- `typecheck`, `lint`, `test` (213), `build`. Console: no errors (three's old `Clock` notice only).
+- **Done-when:** music + Hand mode + a game together: game in the pill, Hand mode in the circle,
+  music in the stack (+1, "Live · 3"); nothing disappeared through swaps, alerts, ← →, expand.
+- **Frames** through circle swaps, an alert takeover and return, ← →, expand and collapse: p50 6.1 /
+  p95 6.4 / max 18.2 ms, 0 over 20 ms (1,100 frames).
+- Two alerts queue (dots), Delivered twice → "×2", Esc → the split as it was; a send during a pin
+  stays under the pinned one (pins beat ranking).
+- Keyboard: ← → ← ← kept focus on the stop; Enter → the game card with focus inside; Esc → focus back
+  on the stop; ↓ → the stack with focus on the first row; Enter on a row → that activity, focus kept.
+- Real music on the desk: M → "Music playing, World's End Rhapsody" pill; Enter → the player (focus on
+  Pause), Esc → back to the stop. Screenshots match the board (split + stack, alert with dots, game
+  card, phone split and full-width card).
+- Reduced motion: the swap has no blur and no transform. Light theme: the island stays black.
+- First-load JS on `/`: **255.1 KB** (255.6 before).
+
+### Left
+- **Part 2:** the goo split / merge (SVG filter on the shape layer while moving, 340 ms); the page dimming
+  to 40 % behind the expanded card; the 300 ms hover peek (4 px taller, subtitle); the alert's progress
+  hairline; the error shake; numbers rolling digit by digit; the device / route context activity
+  (1.2 s on route change); the frame check of every transition film on the board at 60 fps.
+- **Part 3:** inside devices: the tictacOS notch (32 px in the menu bar; today alerts become tictacOS
+  notifications), cherryOS's own Dynamic Island, top centre on Tony / JoyStation / Smokify (the nav is
+  hidden inside devices today, R2.2), and the "In place" frames.
+
+### [manual] for Nasheet
+- The feel of the springs (380 / 28, 300 / 24) and the 120 / 60 ms content swap; the 150 ms circle
+  hover and the 500 ms long-press on a real phone; the Hand card's Pause with your camera.
+- Copy in `content/island.ts` (stack hint, Hand hint, game and sending lines).

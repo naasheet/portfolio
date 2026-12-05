@@ -13,6 +13,7 @@ import {
   type ContactErrorCode,
   type ContactTopic,
 } from "@/lib/contact/validate";
+import { startSending } from "@/components/contact/islandSending";
 import type { Command, CommandContext } from "./types";
 
 const t = terminalCopy.commands.contact;
@@ -100,6 +101,9 @@ export const contact: Command = {
     }
 
     ctx.status({ kind: "text", text: t.sending, tone: "muted" });
+    // R2.8: the island shows it going, then "Delivered".
+    const sending = startSending({ text: message, from: "terminal" });
+    let delivered = false;
     let res: globalThis.Response;
     try {
       res = await fetch("/api/contact", {
@@ -110,12 +114,15 @@ export const contact: Command = {
         signal: ctx.signal,
       });
     } catch (error) {
+      sending.done(false);
       if (ctx.signal.aborted) throw error;
       ctx.printError(errors.offline);
       return;
     }
     const body = (await res.json().catch(() => ({ ok: false }))) as Response;
-    if (res.ok && body.ok) {
+    delivered = res.ok && body.ok === true;
+    sending.done(delivered);
+    if (delivered) {
       ctx.print({ kind: "text", text: t.sent, tone: "accent" });
       return;
     }

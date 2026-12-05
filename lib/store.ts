@@ -17,6 +17,7 @@ import { subscribeWithSelector } from "zustand/middleware";
 import type { PageId } from "@/content/chapters";
 import type { DeviceId } from "@/content/devices";
 import type { RoomObjectId } from "@/content/room";
+import type { IslandState } from "./island";
 import { storage } from "./browser";
 import { getTheme, setTheme, type Theme } from "./theme";
 
@@ -111,6 +112,12 @@ export type ArCamera = "unknown" | "yes" | "none";
 export type ArSlice = {
   /** Hand mode is on: the camera runs (8.1, components/ar/ARLayer.tsx). */
   enabled: boolean;
+  /**
+   * R2.8: tracking paused from the island's Hand card. The camera stays on, no frames go to the
+   * worker and the hand counts as lost. Cleared when Hand mode turns off.
+   */
+  paused: boolean;
+  setPaused: (paused: boolean) => void;
   status: ArStatus;
   /** The explainer (8.1) asking for the camera is open. */
   explainerOpen: boolean;
@@ -216,6 +223,15 @@ export type ParticlesSlice = {
   explode: () => void;
 };
 
+/**
+ * The island (R2.8, Island v2): live activities, the alert queue and the expanded card. Change it
+ * only through `island.*` in lib/island.ts (timers, merging, pins live there); read it with
+ * `useStore((s) => s.island.activities)` and `selectLive()`.
+ */
+export type IslandSlice = IslandState & {
+  patch: (partial: Partial<IslandState>) => void;
+};
+
 export type StoreState = {
   audio: AudioSlice;
   scroll: ScrollSlice;
@@ -226,6 +242,7 @@ export type StoreState = {
   ui: UiSlice;
   theme: ThemeSlice;
   particles: ParticlesSlice;
+  island: IslandSlice;
 };
 
 // --- Store ---------------------------------------------------------------------------------
@@ -305,6 +322,10 @@ export const useStore = create<StoreState>()(
 
       ar: {
         enabled: false,
+        paused: false,
+        setPaused: (paused) => {
+          if (get().ar.paused !== paused) patch("ar", { paused });
+        },
         status: "off",
         explainerOpen: false,
         camera: "unknown",
@@ -320,8 +341,9 @@ export const useStore = create<StoreState>()(
           clicks: 0,
           swipe: 0,
         },
-        setEnabled: (enabled) => patch("ar", { enabled }),
-        toggle: () => patch("ar", { enabled: !get().ar.enabled }),
+        setEnabled: (enabled) =>
+          patch("ar", enabled ? { enabled } : { enabled, paused: false }),
+        toggle: () => get().ar.setEnabled(!get().ar.enabled),
         setStatus: (status) => patch("ar", { status }),
         setHand: (hand) => patch("ar", { hand }),
         setExplainerOpen: (explainerOpen) => {
@@ -381,6 +403,13 @@ export const useStore = create<StoreState>()(
           patch("particles", { shape, path: shape ? path : null }),
         explode: () =>
           patch("particles", { explodes: get().particles.explodes + 1 }),
+      },
+
+      island: {
+        activities: [],
+        alerts: [],
+        expandedId: null,
+        patch: (partial) => patch("island", partial),
       },
 
       theme: {

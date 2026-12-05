@@ -1,27 +1,32 @@
 "use client";
 
-import { AnimatePresence, LayoutGroup, m } from "framer-motion";
+import {
+  AnimatePresence,
+  LayoutGroup,
+  m,
+  type Transition,
+  type Variants,
+} from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import {
   useEffect,
   useRef,
   useState,
-  useSyncExternalStore,
   type FocusEvent,
+  type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
 } from "react";
 import { chapterNumber, chapters } from "@/content/chapters";
 import { roomObjects } from "@/content/room";
 import { copy } from "@/content/copy";
+import { islandCopy } from "@/content/island";
 import { focusRing } from "@/components/ui/controlStyles";
 import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
 import { useReducedMotion } from "@/lib/hooks/useReducedMotion";
 import {
-  getIsland,
-  getServerIsland,
   island,
-  subscribeIsland,
+  splitLive,
   takeFocusRequest,
   type IslandActivity,
 } from "@/lib/island";
@@ -30,24 +35,44 @@ import { cn } from "@/lib/utils";
 import { ChapterLink } from "./ChapterLink";
 import { EqBars } from "./EqBars";
 import { IslandAlertView } from "./IslandAlert";
+import { IslandStack } from "./island/IslandStack";
 
 /** Retract the links this long after the pointer leaves (Navigation board). */
 const RETRACT_MS = 400;
-/**
- * With an activity live, hovering the centre (the page name) opens the links only after this
- * dwell, so passing over it on the way to the art or the bars doesn't swap them away (5.5 fix).
- */
-const CENTRE_DWELL_MS = 200;
+/** Hovering the circle this long opens the stack (Island v2 board, "Hover the circle"). */
+const STACK_HOVER_MS = 150;
+/** Touch: holding the circle this long opens the stack instead of swapping. */
+const LONG_PRESS_MS = 500;
 
 type Shape = "idle" | "live" | "nav" | "alert" | "expanded";
 
-/** Corner radius per shape: half the height for pills, 28 for the card (Island board). */
-const RADIUS: Record<Shape, number> = {
-  idle: 22,
-  live: 22,
-  nav: 24,
-  alert: 26,
-  expanded: 28,
+/** Island v2 board, "Motion": resize 380 / 28, expand 300 / 24 (spring physics, not duration). */
+const RESIZE: Transition = { type: "spring", stiffness: 380, damping: 28 };
+const EXPAND: Transition = { type: "spring", stiffness: 300, damping: 24 };
+
+/**
+ * Content swaps (board, "Resize"): the old content leaves in 120 ms (blur 4 px, scale .96); the
+ * new enters 60 ms later (blur 6 → 0, y 4 → 0). Reduced motion: 150 ms cross-fades, no blur.
+ */
+const SWAP: Variants = {
+  enter: { opacity: 0, filter: "blur(6px)", y: 4 },
+  shown: {
+    opacity: 1,
+    filter: "blur(0px)",
+    y: 0,
+    transition: { delay: 0.06, duration: 0.2, ease: [0.22, 1, 0.36, 1] },
+  },
+  leave: {
+    opacity: 0,
+    filter: "blur(4px)",
+    scale: 0.96,
+    transition: { duration: 0.12, ease: [0.22, 1, 0.36, 1] },
+  },
+};
+const FADE: Variants = {
+  enter: { opacity: 0 },
+  shown: { opacity: 1, transition: { duration: 0.15 } },
+  leave: { opacity: 0, transition: { duration: 0.15 } },
 };
 
 /** Desktop hover-to-open: a fine pointer and the full nav row (lg, 64rem). */
@@ -57,45 +82,60 @@ const desktopHover = () =>
 const desktopWidth = () => window.matchMedia("(min-width: 64rem)").matches;
 
 /**
- * The centre of the nav and the site's live-activity centre (Island board). One near-black
- * shape that morphs (Framer layout, 350 ms soft spring; a 150 ms fade under reduced motion)
- * between: idle (where you are), nav (the six links, on hover or keyboard focus, desktop only),
- * live (an activity's leading and trailing slots), split (plus a circle for a second
- * activity), alert (2.5 s confirmations) and expanded (an activity's card).
- * On phones and touch screens, the centre opens the menu instead of the links.
+ * The island v2 (R2.8, Island v2 board): a real Dynamic Island. One black shape that springs
+ * between idle (where you are; hover or keyboard focus opens the six links, desktop), live (the
+ * top activity's compact pill, 48 high, 42 on phones), with the next one split off into a 48
+ * circle and the rest counted on it (+n; hover or long-press for the stack), alert (60 high,
+ * queued, 2.5 s each; takes over and gives everything back as it was) and expanded (420 × 38,
+ * full width minus 10 px on phones).
+ *
+ * One focus stop: Enter expands, ← → switch the primary, ↓ opens the stack, Esc closes (the
+ * Esc chain lives in lib/shortcuts.ts). A click on the pill expands it; on the circle, swaps.
+ * State: the store's `island` slice through lib/island.ts. Each activity draws itself (its
+ * `view`), so its code loads with its feature.
  */
 export function Island() {
-  const state = useSyncExternalStore(
-    subscribeIsland,
-    getIsland,
-    getServerIsland,
-  );
+  const activities = useStore((s) => s.island.activities);
+  const alert = useStore((s) => s.island.alerts[0] ?? null);
+  const queued = useStore((s) => s.island.alerts.length - 1);
+  const expandedId = useStore((s) => s.island.expandedId);
   const page = useStore((s) => s.page.id);
   const hot = useStore((s) => s.room.hot);
   // The peek is for pointing (R.4); on touch the phone sheet says where a tap goes (R.5).
   const finePointer = useMediaQuery("(hover: hover) and (pointer: fine)");
+  const wide = useMediaQuery("(min-width: 64rem)");
   const playing = useStore((s) => s.audio.playing);
   const menuOpen = useStore((s) => s.ui.menuOpen);
   const reduced = useReducedMotion();
 
   const [navOpen, setNavOpen] = useState(false);
+  const [stackOpen, setStackOpen] = useState<false | "pointer" | "keyboard">(
+    false,
+  );
   const root = useRef<HTMLDivElement>(null);
   const retract = useRef<number | undefined>(undefined);
+  const stackTimer = useRef<number | undefined>(undefined);
+  const pressTimer = useRef<number | undefined>(undefined);
+  const longPressed = useRef(false);
   const focusCurrentLink = useRef(false);
 
-  const expanded = state.expandedId
-    ? state.activities.find((a) => a.id === state.expandedId)
+  const { primary, secondary, overflow, ordered } = splitLive(activities);
+  const expanded = expandedId
+    ? activities.find((a) => a.id === expandedId)
     : undefined;
-  const [primary, secondary] = state.activities;
-  const shape: Shape = state.alert
+  const shape: Shape = alert
     ? "alert"
     : expanded
       ? "expanded"
-      : navOpen
-        ? "nav"
-        : primary
-          ? "live"
+      : primary
+        ? "live"
+        : navOpen
+          ? "nav"
           : "idle";
+
+  // The stack only exists beside a live pill.
+  const showStack =
+    Boolean(stackOpen) && shape === "live" && ordered.length > 1;
 
   // null on pages outside the six: no number, every dot dim, and "Menu".
   const current = chapters.find((c) => c.id === page);
@@ -103,18 +143,18 @@ export function Island() {
   const number = current ? chapterNumber(index) : "";
   const label = current?.name ?? copy.nav.menuTitle;
   // Peek (R.4, R2.1): pointing at an object on the desk shows what opens, "01 Home → 03·04
-  // tictacOS ↵" (its tag's prefix and the interface's name).
+  // tictacOS ↵" (its tag's prefix and the interface's name). Idle island only (R2.8).
   const hotObject = roomObjects.find((o) => o.id === hot);
   const peek =
     finePointer && page === "home" && hotObject?.label && hotObject.icon
       ? { prefix: hotObject.tag?.prefix ?? "", name: hotObject.label }
       : undefined;
 
-  const dwell = useRef<number | undefined>(undefined);
   useEffect(
     () => () => {
       window.clearTimeout(retract.current);
-      window.clearTimeout(dwell.current);
+      window.clearTimeout(stackTimer.current);
+      window.clearTimeout(pressTimer.current);
     },
     [],
   );
@@ -132,7 +172,7 @@ export function Island() {
 
   // Keyboard flow for an activity's card (5.2): opening it moves focus into the card (its
   // autofocus control, else its first button), and closing it while focus was in the card hands
-  // focus back to the activity's slot, so Enter → Space → Esc never drops focus to <body>.
+  // focus back to the island's one stop, so Enter → Space → Esc never drops focus to <body>.
   const prevShape = useRef<Shape>(shape);
   useEffect(() => {
     const was = prevShape.current;
@@ -149,17 +189,16 @@ export function Island() {
         el.querySelector<HTMLElement>("[data-island-autofocus]") ??
         el.querySelector<HTMLElement>("[data-island-card] button")
       )?.focus({ preventScroll: true });
-    } else if (was === "expanded") {
-      (
-        el.querySelector<HTMLElement>("[data-island-slot]") ??
-        el.querySelector<HTMLElement>("[data-island-centre]")
-      )?.focus({ preventScroll: true });
+    } else if (was === "expanded" || was === "alert") {
+      el.querySelector<HTMLElement>("[data-island-stop]")?.focus({
+        preventScroll: true,
+      });
     }
   }, [shape]);
 
-  // An expanded card closes on Esc or a click outside the island.
+  // An expanded card or the stack closes on a click outside the island (Esc: lib/shortcuts.ts).
   useEffect(() => {
-    if (!expanded) return;
+    if (!expanded && !showStack) return;
     const onDown = (e: globalThis.PointerEvent) => {
       if (!(e.target instanceof Element)) return;
       // Clicks inside an overlay opened from the card (the queue sheet) don't close it.
@@ -169,48 +208,49 @@ export function Island() {
       )
         return;
       island.collapse();
+      setStackOpen(false);
     };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || document.querySelector("[data-overlay]"))
-        return;
-      e.preventDefault();
-      island.collapse();
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key === "Escape" && showStack) {
+        e.preventDefault();
+        e.stopPropagation();
+        setStackOpen(false);
+        root.current
+          ?.querySelector<HTMLElement>("[data-island-stop]")
+          ?.focus({ preventScroll: true });
+      }
     };
     document.addEventListener("pointerdown", onDown);
-    document.addEventListener("keydown", onKey);
+    // Capture: the stack's Esc must not also close the terminal or a device (shortcuts).
+    window.addEventListener("keydown", onKey, true);
     return () => {
       document.removeEventListener("pointerdown", onDown);
-      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("keydown", onKey, true);
     };
-  }, [expanded]);
+  }, [expanded, showStack]);
 
   const open = () => {
     window.clearTimeout(retract.current);
     setNavOpen(true);
   };
 
-  // Island board: hovering the centre opens the links. With an activity live, the art and the
-  // bars are click targets, so only the centre opens them (after a short dwell); without one, the
-  // whole island does, at once.
+  // Idle: hovering opens the six links (Navigation board). Live: the pill is the activity, and
+  // hovering an alert holds it (Island v2 board, "Holds; hover pauses the timer").
   const onPointerEnter = (e: PointerEvent) => {
+    if (alert) island.holdAlert(true);
     if (e.pointerType !== "mouse" || !desktopHover()) return;
-    if (primary && !navOpen) {
+    if (primary) {
       window.clearTimeout(retract.current);
       return;
     }
     open();
   };
 
-  const onCentreEnter = (e: PointerEvent) => {
-    if (e.pointerType !== "mouse" || !desktopHover() || !primary) return;
-    window.clearTimeout(dwell.current);
-    dwell.current = window.setTimeout(open, CENTRE_DWELL_MS);
-  };
-  const onCentreLeave = () => window.clearTimeout(dwell.current);
-
   const onPointerLeave = () => {
-    window.clearTimeout(dwell.current);
+    island.holdAlert(false);
     window.clearTimeout(retract.current);
+    window.clearTimeout(stackTimer.current);
+    if (stackOpen === "pointer") setStackOpen(false);
     retract.current = window.setTimeout(() => {
       // Never retract while the links hold keyboard focus.
       if (root.current?.contains(document.activeElement)) return;
@@ -219,7 +259,7 @@ export function Island() {
   };
 
   const onFocus = (e: FocusEvent) => {
-    if (!desktopWidth() || navOpen) return;
+    if (!desktopWidth() || navOpen || primary) return;
     if (!(e.target instanceof Element) || !e.target.matches(":focus-visible"))
       return;
     if (e.target.hasAttribute("data-island-centre")) {
@@ -235,6 +275,7 @@ export function Island() {
     // An overlay opened from the card (the queue sheet, 5.3) keeps it open behind.
     if (expanded && next instanceof Element && !next.closest("[data-overlay]"))
       island.collapse();
+    if (stackOpen === "keyboard") setStackOpen(false);
     if (root.current?.matches(":hover, [data-hand-hover]")) return;
     setNavOpen(false);
   };
@@ -244,27 +285,73 @@ export function Island() {
     else useStore.getState().ui.setMenuOpen(true);
   };
 
-  const layoutTransition = reduced
-    ? { duration: 0 }
-    : { type: "spring" as const, duration: 0.35, bounce: 0.15 };
-  const fade = { duration: reduced ? 0.15 : 0.2 };
+  /** The pill: open its card, or (no card) make it the visitor's pick. */
+  const activate = (a: IslandActivity) => {
+    setStackOpen(false);
+    if (a.view.Expanded) island.expand(a.id);
+    else island.pin(a.id);
+  };
 
-  const centre = (small: boolean) => (
+  // The one focus stop's keys (board, "Keyboard").
+  const onStopKey = (e: KeyboardEvent) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      island.cycle(e.key === "ArrowRight" ? 1 : -1);
+    } else if (e.key === "ArrowDown" && ordered.length > 1) {
+      e.preventDefault();
+      setStackOpen("keyboard");
+    }
+  };
+
+  // The circle: click swaps; mouse hover (or a touch long-press) opens the stack.
+  const onCircleEnter = (e: PointerEvent) => {
+    if (e.pointerType !== "mouse" || overflow.length === 0) return;
+    window.clearTimeout(stackTimer.current);
+    stackTimer.current = window.setTimeout(
+      () => setStackOpen("pointer"),
+      STACK_HOVER_MS,
+    );
+  };
+  const onCircleDown = (e: PointerEvent) => {
+    longPressed.current = false;
+    if (e.pointerType === "mouse") return;
+    window.clearTimeout(pressTimer.current);
+    pressTimer.current = window.setTimeout(() => {
+      longPressed.current = true;
+      setStackOpen("pointer");
+    }, LONG_PRESS_MS);
+  };
+  const onCircleUp = () => window.clearTimeout(pressTimer.current);
+  const onCircleClick = () => {
+    if (longPressed.current) {
+      longPressed.current = false;
+      return;
+    }
+    if (secondary) island.pin(secondary.id);
+  };
+
+  const shapeTransition = reduced
+    ? { duration: 0 }
+    : shape === "expanded"
+      ? EXPAND
+      : RESIZE;
+  const swap = reduced ? FADE : SWAP;
+
+  const centre = () => (
     <button
       type="button"
       data-island-centre
+      data-island-stop
       data-cursor="orbit"
       aria-label={`${copy.nav.island}: ${number ? `${number} ` : ""}${label}`}
       aria-expanded={navOpen || menuOpen}
       onClick={onCentreClick}
-      onPointerEnter={onCentreEnter}
-      onPointerLeave={onCentreLeave}
       className={cn(
         "flex h-full cursor-pointer items-center gap-2 rounded-chip px-4",
         focusRing,
       )}
     >
-      {peek && !small ? (
+      {peek ? (
         <>
           <span className="text-caption-2 font-mono text-island-text-secondary">
             {number}
@@ -295,49 +382,34 @@ export function Island() {
               {number}
             </span>
           ) : null}
-          <span
-            className={cn(
-              "text-island-text",
-              small ? "text-footnote" : "text-subhead font-semibold",
-            )}
-          >
+          <span className="text-subhead font-semibold text-island-text">
             {label}
           </span>
-          {small ? null : <ChapterDots current={index} />}
+          <ChapterDots current={index} />
         </>
       )}
-      {small || !playing ? null : (
-        <EqBars className="ml-1 text-island-accent" />
-      )}
-    </button>
-  );
-
-  const slot = (activity: IslandActivity, content: ReactNode, key: string) => (
-    <button
-      key={key}
-      type="button"
-      data-cursor="orbit"
-      data-island-slot
-      aria-label={activity.label}
-      onClick={() => island.expand(activity.id)}
-      className={cn(
-        "flex h-full shrink-0 cursor-pointer items-center justify-center rounded-chip px-2",
-        focusRing,
-      )}
-    >
-      {content}
+      {playing ? <EqBars className="ml-1 text-island-accent" /> : null}
     </button>
   );
 
   let content: ReactNode;
-  if (shape === "alert" && state.alert) {
-    content = <IslandAlertView alert={state.alert} />;
-  } else if (shape === "expanded" && expanded) {
+  let contentKey: string = shape;
+  if (shape === "alert" && alert) {
+    content = <IslandAlertView alert={alert} queued={queued} />;
+    contentKey = `alert-${alert.id}`;
+  } else if (shape === "expanded" && expanded?.view.Expanded) {
+    const Expanded = expanded.view.Expanded;
     content = (
-      <div data-island-card className="w-90 max-w-[calc(100vw-32px)] p-4">
-        {expanded.expanded}
+      <div
+        data-island-card
+        role="group"
+        aria-label={expanded.view.label(expanded.data)}
+        className="w-full p-4"
+      >
+        <Expanded data={expanded.data} />
       </div>
     );
+    contentKey = `expanded-${expanded.id}`;
   } else if (shape === "nav") {
     content = (
       <ul className="flex h-full items-center gap-1 px-1">
@@ -350,7 +422,7 @@ export function Island() {
                   aria-hidden
                   layoutId="island-current"
                   className="absolute inset-0 rounded-chip bg-island-text"
-                  transition={layoutTransition}
+                  transition={shapeTransition}
                 />
               ) : null}
               <ChapterLink
@@ -373,32 +445,84 @@ export function Island() {
       </ul>
     );
   } else if (shape === "live" && primary) {
+    const Compact = primary.view.Compact;
     content = (
-      <div className="flex h-full items-center pr-1 pl-1">
-        {primary.lead ? slot(primary, primary.lead, "lead") : null}
-        {centre(true)}
-        {primary.trail ? slot(primary, primary.trail, "trail") : null}
-      </div>
+      <button
+        type="button"
+        data-island-stop
+        data-cursor="orbit"
+        aria-label={islandCopy.live(
+          primary.view.label(primary.data),
+          ordered.length,
+        )}
+        aria-haspopup={primary.view.Expanded ? "dialog" : undefined}
+        aria-expanded={showStack || undefined}
+        onClick={() => activate(primary)}
+        onKeyDown={onStopKey}
+        className={cn(
+          "flex h-full max-w-[calc(100vw-180px)] cursor-pointer items-center rounded-chip pr-4 pl-1.5 lg:max-w-90",
+          focusRing,
+        )}
+      >
+        {/*
+         * The button stays mounted while the primary changes (← →, a swap), so keyboard focus
+         * stays on the island's one stop; only what's inside swaps.
+         */}
+        <AnimatePresence mode="popLayout" initial={false}>
+          <m.span
+            key={primary.id}
+            layout="position"
+            className="flex items-center"
+            variants={swap}
+            initial="enter"
+            animate="shown"
+            exit="leave"
+            transition={{ layout: shapeTransition }}
+          >
+            <Compact data={primary.data} />
+          </m.span>
+        </AnimatePresence>
+      </button>
     );
+    contentKey = "live";
   } else {
-    content = centre(false);
+    content = centre();
   }
 
-  const height =
+  // Island v2 board: pill 48 (42 on phones), alert 60, card 420 × auto (full width − 10 px on
+  // phones); idle and the links keep the 2.4 sizes.
+  const size =
     shape === "nav"
       ? "h-12"
       : shape === "alert"
-        ? state.alert?.long
-          ? "min-h-13"
-          : "h-13"
+        ? alert?.long
+          ? "min-h-15"
+          : "h-15"
         : shape === "expanded"
-          ? ""
-          : "h-11";
+          ? "w-[calc(100vw-20px)] lg:w-105"
+          : shape === "live"
+            ? "h-10.5 lg:h-12"
+            : "h-11";
+  const radius =
+    shape === "expanded"
+      ? 38
+      : shape === "alert"
+        ? 30
+        : shape === "live"
+          ? wide
+            ? 24
+            : 21
+          : shape === "nav"
+            ? 24
+            : 22;
+
+  const Minimal = secondary?.view.Minimal;
 
   return (
     <div
       ref={root}
-      className="flex items-center gap-2"
+      className="relative flex items-center gap-2"
+      data-island-root
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}
       onFocus={onFocus}
@@ -410,51 +534,110 @@ export function Island() {
           data-island={shape}
           className={cn(
             "relative flex items-center overflow-hidden border border-island-border bg-island-bg text-island-text shadow-lift",
-            height,
+            size,
           )}
-          style={{ borderRadius: RADIUS[shape] }}
-          transition={{ layout: layoutTransition }}
+          style={{ borderRadius: radius }}
+          transition={{ layout: shapeTransition }}
         >
           <AnimatePresence mode="popLayout" initial={false}>
             <m.div
-              key={shape === "alert" ? `alert-${state.alert?.id}` : shape}
+              key={contentKey}
               layout="position"
-              className="flex h-full items-center"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ ...fade, layout: layoutTransition }}
+              className={cn(
+                "flex h-full items-center",
+                shape === "expanded" && "w-full",
+              )}
+              variants={swap}
+              initial="enter"
+              animate="shown"
+              exit="leave"
+              transition={{ layout: shapeTransition }}
             >
               {content}
             </m.div>
           </AnimatePresence>
         </m.div>
         <AnimatePresence initial={false}>
-          {secondary && shape === "live" ? (
+          {secondary && Minimal && shape === "live" ? (
             <m.button
-              key={secondary.id}
+              key="island-circle"
               layout
               type="button"
+              // One focus stop (board, "Keyboard"): ← → reach the second activity instead.
+              tabIndex={-1}
               data-cursor="orbit"
-              aria-label={secondary.label}
-              onClick={() => island.expand(secondary.id)}
-              className={cn(
-                "flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-chip border border-island-border bg-island-bg text-island-text shadow-lift",
-                focusRing,
-              )}
+              data-island-circle
+              aria-label={islandCopy.swap(secondary.view.label(secondary.data))}
+              onClick={onCircleClick}
+              onPointerEnter={onCircleEnter}
+              onPointerLeave={() => window.clearTimeout(stackTimer.current)}
+              onPointerDown={onCircleDown}
+              onPointerUp={onCircleUp}
+              onPointerCancel={onCircleUp}
+              onContextMenu={(e) => e.preventDefault()}
+              className="relative flex size-10.5 shrink-0 cursor-pointer items-center justify-center rounded-chip border border-island-border bg-island-bg text-island-text shadow-lift select-none lg:size-12"
               initial={{ opacity: 0, scale: reduced ? 1 : 0.6 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: reduced ? 1 : 0.6 }}
-              transition={{ ...fade, layout: layoutTransition }}
+              transition={
+                reduced
+                  ? { duration: 0.15 }
+                  : { ...RESIZE, opacity: { duration: 0.15 } }
+              }
             >
-              {secondary.lead}
+              <AnimatePresence mode="popLayout" initial={false}>
+                <m.span
+                  key={secondary.id}
+                  className="flex items-center justify-center"
+                  variants={swap}
+                  initial="enter"
+                  animate="shown"
+                  exit="leave"
+                >
+                  <Minimal data={secondary.data} />
+                </m.span>
+              </AnimatePresence>
+              {overflow.length > 0 ? (
+                <span
+                  aria-hidden
+                  className="absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-chip bg-island-text px-1 text-caption-2 font-semibold text-island-bg tabular-nums"
+                >
+                  {islandCopy.more(overflow.length)}
+                </span>
+              ) : null}
             </m.button>
           ) : null}
         </AnimatePresence>
       </LayoutGroup>
+      <AnimatePresence>
+        {showStack ? (
+          <IslandStack
+            key="stack"
+            activities={ordered}
+            keyboard={stackOpen === "keyboard"}
+            reduced={reduced}
+            onPick={(a) => {
+              activate(a);
+              // The row goes with the stack: keep focus on the island (a card moves it in).
+              if (!a.view.Expanded)
+                requestAnimationFrame(() =>
+                  root.current
+                    ?.querySelector<HTMLElement>("[data-island-stop]")
+                    ?.focus({ preventScroll: true }),
+                );
+            }}
+          />
+        ) : null}
+      </AnimatePresence>
       <p aria-live="polite" className="sr-only">
-        {state.alert
-          ? [state.alert.text, state.alert.detail].filter(Boolean).join(". ")
+        {alert
+          ? [
+              alert.text,
+              alert.detail,
+              alert.count > 1 ? islandCopy.times(alert.count) : "",
+            ]
+              .filter(Boolean)
+              .join(". ")
           : ""}
       </p>
     </div>
